@@ -146,6 +146,8 @@ import {
   GetTrailOrderListReq,
   StopAllChaseOrdersReq,
   StopChaseOrderReq,
+  SubmitFuturesBatchOrdersReq,
+  SubmitFuturesBBOOrderReq,
   SubmitFuturesOrderReq,
   SubmitFuturesTriggeredOrderReq,
   TerminateTrailOrderReq,
@@ -3242,6 +3244,30 @@ export class RestClient extends BaseRestClient {
   }
 
   /**
+   * Create a futures BBO order
+   *
+   * https://www.gate.com/docs/developers/apiv4/en/futures/#level-based-bbo-contract-order-placement
+   *
+   * NOTE: The "xGateExptime" parameter will translate to the "x-gate-exptime" header.
+   *
+   * @param params Parameters for creating a futures BBO order
+   * @returns Promise<FuturesOrder>
+   */
+  submitFuturesBBOOrder(
+    params: SubmitFuturesBBOOrderReq,
+  ): Promise<FuturesOrder> {
+    const { xGateExptime, settle, ...body } = params;
+    const headers = xGateExptime
+      ? { 'x-gate-exptime': xGateExptime }
+      : undefined;
+
+    return this.postPrivate(`/futures/${settle}/bbo_orders`, {
+      headers: headers,
+      body: body,
+    });
+  }
+
+  /**
    * List futures orders
    *
    * Zero-fill order cannot be retrieved for 10 minutes after cancellation.
@@ -3308,11 +3334,9 @@ export class RestClient extends BaseRestClient {
    * @param params Parameters for creating a batch of futures orders
    * @returns Promise<FuturesOrder[]>
    */
-  submitFuturesBatchOrders(params: {
-    xGateExptime?: number;
-    settle: FuturesSettle;
-    orders: SubmitFuturesOrderReq[];
-  }): Promise<FuturesOrder[]> {
+  submitFuturesBatchOrders(
+    params: SubmitFuturesBatchOrdersReq,
+  ): Promise<FuturesOrder[]> {
     const { xGateExptime, settle, orders } = params;
     const headers = xGateExptime
       ? { 'x-gate-exptime': xGateExptime }

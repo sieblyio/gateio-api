@@ -134,6 +134,8 @@ export interface SubmitFuturesOrderReq {
   close?: boolean;
   reduce_only?: boolean;
   tif?: string;
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+  rpi_taker_access?: boolean;
   text?: string;
   auto_size?: string;
   stp_act?: string;
@@ -145,6 +147,33 @@ export interface SubmitFuturesOrderReq {
   /** BBO price type for the stop-loss leg */
   tpsl_sl_bbo_type?: string;
   pos_margin_mode?: 'isolated' | 'cross';
+}
+
+export interface SubmitFuturesBBOOrderReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  contract: string;
+  size: number;
+  /** buy selects the ask side; sell selects the bid side */
+  direction: 'buy' | 'sell';
+  /** Order book level, maximum 20 */
+  level: number;
+  iceberg?: number;
+  close?: boolean;
+  reduce_only?: boolean;
+  tif?: 'gtc' | 'ioc' | 'poc' | 'fok';
+  text?: string;
+  auto_size?: 'close_long' | 'close_short';
+  stp_act?: 'co' | 'cn' | 'cb' | '-';
+  pid?: number;
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK only; defaults to false. */
+  rpi_taker_access?: boolean;
+}
+
+export interface SubmitFuturesBatchOrdersReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  orders: Omit<SubmitFuturesOrderReq, 'rpi_taker_access'>[];
 }
 
 export interface GetFuturesOrdersReq {

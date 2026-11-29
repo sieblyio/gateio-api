@@ -15,6 +15,8 @@ export interface FuturesTrade {
   id: number;
   create_time: number;
   create_time_ms: number;
+  /** Unix microseconds; requires the timeUnit: microsecond request header, otherwise omitted */
+  create_time_us?: number;
   contract: string;
   size: number;
   price: string;
@@ -314,6 +316,8 @@ export interface FuturesPosition {
 export interface FuturesTradingHistoryRecord {
   id: number;
   create_time: number;
+  /** Unix microseconds; requires the timeUnit: microsecond request header and supported Futures 3.0 data */
+  create_time_us?: number;
   contract: string;
   order_id: string;
   size: number;

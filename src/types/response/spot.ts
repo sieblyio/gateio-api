@@ -32,6 +32,11 @@ export interface SpotCurrency {
   chains: SpotCurrencyChain[];
   /** Asset categories (e.g. stocks, metals, indices, forex, commodities). */
   category?: string[];
+  tokenized_security_info?: {
+    underlying?: string;
+    /** Latest split multiplier; only present for stock tokens that have undergone a split */
+    current_multiplier?: string;
+  };
 }
 
 export interface SpotTicker {

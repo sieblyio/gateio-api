@@ -150,6 +150,8 @@ export interface SubmitSpotOrderReq {
   account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
   price?: string;
   time_in_force?: 'gtc' | 'ioc' | 'poc' | 'fok';
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+  rpi_taker_access?: boolean;
   iceberg?: string;
   auto_borrow?: boolean;
   auto_repay?: boolean;
