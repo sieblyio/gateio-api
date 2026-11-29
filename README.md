@@ -281,7 +281,7 @@ See [RestClient](./src/RestClient.ts) for further information, or the [examples]
 
 ## Why not raw ws?
 
-Gate publishes [`gate-api`](https://www.npmjs.com/package/gate-api) as a generated REST client. This package, `gateio-api`, covers the REST API and a WebSocket client.
+`gateio-api` covers the Gate REST API in one typed `RestClient` (Spot, Margin, Perpetual and Delivery Futures, Options, CrossEx, Alpha and OTC, with request signing built in), and adds a `WebsocketClient` and `WebsocketAPIClient` for streams and WebSocket API trading.
 
 `WebsocketClient` keeps a public or private stream running:
 
