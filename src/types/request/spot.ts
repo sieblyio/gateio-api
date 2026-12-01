@@ -132,6 +132,11 @@ export interface GetSpotInsuranceHistoryReq {
   limit?: number;
 }
 
+export interface CancelAllSpotPriceTriggeredOrdersReq {
+  market?: string;
+  account?: 'normal' | 'margin' | 'cross_margin';
+}
+
 export interface GetSpotAutoOrdersReq {
   status: 'open' | 'finished';
   market?: string;

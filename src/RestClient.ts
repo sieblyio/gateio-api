@@ -114,6 +114,7 @@ import {
   BatchAmendOrderReq,
   BatchFundingRatesReq,
   BatchTerminateTrailOrdersReq,
+  CancelAllFuturesPriceTriggeredOrdersReq,
   CreateChaseOrderReq,
   CreateTrailOrderReq,
   DeleteAllFuturesOrdersReq,
@@ -239,6 +240,7 @@ import {
   PartnerTransactionReq,
 } from './types/request/rebate.js';
 import {
+  CancelAllSpotPriceTriggeredOrdersReq,
   CancelSpotBatchOrdersReq,
   CancelSpotPovOrdersReq,
   CreateSpotPovOrderReq,
@@ -2088,9 +2090,9 @@ export class RestClient extends BaseRestClient {
   }
 
   /**
-   * Retrieve running auto order list
+   * Retrieve open or finished price-triggered orders
    *
-   * @param params Parameters for retrieving running auto order list
+   * @param params Parameters for retrieving price-triggered orders by status
    * @returns Promise<SpotPriceTriggeredOrder[]>
    */
   getSpotAutoOrders(
@@ -2100,10 +2102,23 @@ export class RestClient extends BaseRestClient {
   }
 
   /**
-   * Cancel all open orders
+   * Cancel all open price-triggered orders
+   *
+   * @param params Parameters for cancelling all open price-triggered orders
+   * @returns Promise<SpotPriceTriggeredOrder[]>
+   */
+  cancelAllSpotPriceTriggeredOrders(
+    params?: CancelAllSpotPriceTriggeredOrdersReq,
+  ): Promise<SpotPriceTriggeredOrder[]> {
+    return this.deletePrivate('/spot/price_orders', { query: params });
+  }
+
+  /**
+   * Cancel all open price-triggered orders
    *
    * @param params Parameters for cancelling all open orders
    * @returns Promise<SpotPriceTriggeredOrder[]>
+   * @deprecated Use cancelAllSpotPriceTriggeredOrders(). This cancels price-triggered orders only, not normal open orders.
    */
   cancelAllOpenSpotOrders(params?: {
     market?: string;
@@ -3609,10 +3624,26 @@ export class RestClient extends BaseRestClient {
   }
 
   /**
-   * Cancel all open orders
+   * Cancel all open price-triggered orders
+   *
+   * @param params Parameters for cancelling all open price-triggered orders
+   * @returns Promise<FuturesPriceTriggeredOrder[]>
+   */
+  cancelAllFuturesPriceTriggeredOrders(
+    params: CancelAllFuturesPriceTriggeredOrdersReq,
+  ): Promise<FuturesPriceTriggeredOrder[]> {
+    const { settle, ...query } = params;
+    return this.deletePrivate(`/futures/${settle}/price_orders`, {
+      query: query,
+    });
+  }
+
+  /**
+   * Cancel all open price-triggered orders
    *
    * @param params Parameters for cancelling all open orders
    * @returns Promise<FuturesPriceTriggeredOrder[]>
+   * @deprecated Use cancelAllFuturesPriceTriggeredOrders(). This cancels price-triggered orders only, not normal open orders.
    */
   cancelAllOpenFuturesOrders(params: {
     settle: FuturesSettle;

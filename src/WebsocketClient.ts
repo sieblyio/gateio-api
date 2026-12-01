@@ -17,6 +17,7 @@ import {
   WsMarket,
   WsTopicRequest,
 } from './lib/websocket/websocket-util.js';
+import { DEFERRED_PROMISE_REF } from './lib/websocket/WsStore.js';
 import { WSConnectedResult } from './lib/websocket/WsStore.types.js';
 import {
   WSAPIRequest,
@@ -64,6 +65,8 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
    *
    * You do not need to call this, but if you call this before making any WS API requests,
    * it can accelerate the first request (by preparing the connection in advance).
+   * A rejected login rejects waiting requests and clears the login attempt so a later call can retry
+   * (not when authPrivateConnectionsOnConnect is enabled; failures are then only emitted as exceptions).
    */
   public connectWSAPI(wsKey: WSAPIWsKey, skipAuth?: boolean): Promise<unknown> {
     if (skipAuth) {
@@ -399,6 +402,27 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
 
         // WS API Exception
         if (isError) {
+          if (
+            (eventChannel === 'spot.login' ||
+              eventChannel === 'futures.login') &&
+            !this.options.authPrivateConnectionsOnConnect
+          ) {
+            // Login requests made by connectWSAPI() use the shared auth promise,
+            // rather than a request-specific promise. Reject all callers waiting
+            // for that login and remove it so the next call can authenticate again.
+            // Skipped when authPrivateConnectionsOnConnect is enabled: the shared
+            // on-open handler awaits this promise without a catch, so rejecting it
+            // there would surface as an unhandled rejection.
+            const wsStore = this.getWsStore();
+            wsStore.get(wsKey, true).isAuthenticated = false;
+            wsStore.rejectDeferredPromise(
+              wsKey,
+              DEFERRED_PROMISE_REF.AUTHENTICATION_IN_PROGRESS,
+              { wsKey, ...parsed },
+              true,
+            );
+          }
+
           try {
             this.getWsStore().rejectDeferredPromise(
               wsKey,

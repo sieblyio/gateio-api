@@ -229,8 +229,11 @@ export interface SpotInsuranceHistory {
 
 export interface SpotPriceTriggeredOrder {
   trigger: {
+    /** Threshold used by the trigger condition. */
     price: string;
+    /** Compares the market price against `price`: fires when market price >= or <= the threshold. */
     rule: '>=' | '<=';
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
     expiration?: number;
   };
   put: {

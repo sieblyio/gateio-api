@@ -262,10 +262,18 @@ export interface SubmitFuturesTriggeredOrderReq {
     auto_size?: string;
   };
   trigger: {
+    /** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
     strategy_type?: 0 | 1;
+    /** Reference price: 0: last trade, 1: mark, 2: index. */
     price_type?: 0 | 1 | 2;
-    price: string; // Required: Price value for price trigger
-    rule: 1 | 2; // Required: Price Condition Type (1: >=, 2: <=)
+    /** Threshold used by the trigger condition. */
+    price: string;
+    /**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
+    rule: 1 | 2;
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
     expiration?: number;
   };
   order_type?:
@@ -276,6 +284,11 @@ export interface SubmitFuturesTriggeredOrderReq {
     | 'plan-close-long-position'
     | 'plan-close-short-position';
   settle: FuturesSettle;
+}
+
+export interface CancelAllFuturesPriceTriggeredOrdersReq {
+  settle: FuturesSettle;
+  contract: string;
 }
 
 export interface GetFuturesAutoOrdersReq {
@@ -324,7 +337,8 @@ export interface UpdateFuturesPriceTriggeredOrderReq {
   /** When fully closing in single-position mode, set true */
   close?: boolean;
   trigger_price?: string;
-  price_type?: 0 | 1 | 2; // 0 - Latest trade price, 1 - Mark price, 2 - Index price
+  /** Reference price: 0: last trade, 1: mark, 2: index. */
+  price_type?: 0 | 1 | 2;
   auto_size?: string; // Not required in single position mode
 }
 
