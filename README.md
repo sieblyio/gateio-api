@@ -311,6 +311,7 @@ constructor argument), adapters, agents and interceptors are ignored, except
 options such as `cache: 'no-store'` or its own signal. Response values and parsed
 API errors retain their usual shape; errors thrown by your fetcher are returned
 unchanged. Binary and multipart uploads require the default axios transport.
+Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
 The structural types `CustomFetch`, `CustomFetchRequestInit` and
 `CustomFetchResponse` are exported from the package.
 

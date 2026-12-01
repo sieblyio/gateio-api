@@ -347,6 +347,9 @@ export abstract class BaseRestClient {
         headers[key] = String(value);
       }
     }
+    if (!Object.keys(headers).some((key) => key.toLowerCase() === 'accept')) {
+      headers.Accept = 'application/json, text/plain, */*';
+    }
 
     const init: CustomFetchRequestInit = {
       method: options.method || 'GET',
@@ -411,8 +414,18 @@ export abstract class BaseRestClient {
         throw e.message;
       }
 
+      // Preserve non-axios values without changing their shape or identity.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
       // request made but no response received
-      throw e;
+      throw Object.assign(new Error(e.message), {
+        code: e.code,
+        name: e.name,
+        stack: e.stack,
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
@@ -437,6 +450,19 @@ export abstract class BaseRestClient {
         reqBody: request.data,
       },
       ...debugData,
+    };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Exclude credentials, custom signers, URLs, headers, and unknown options.
+    return {
+      useTestnet: this.options.useTestnet,
+      recvWindow: this.options.recvWindow,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+      strictParamValidation: this.options.strictParamValidation,
+      parseExceptions: this.options.parseExceptions,
+      timeout: this.globalRequestOptions.timeout,
     };
   }
 
