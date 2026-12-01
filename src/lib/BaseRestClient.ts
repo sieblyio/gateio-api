@@ -6,6 +6,7 @@ import https from 'https';
 import { neverGuard } from './misc-util.js';
 import {
   CHANNEL_ID,
+  CustomFetchRequestInit,
   getRestBaseUrl,
   RestClientOptions,
   serializeParams,
@@ -171,7 +172,7 @@ export abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive) {
+    if (this.options.keepAlive && !this.options.customFetch) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | https.Agent
@@ -299,7 +300,11 @@ export abstract class BaseRestClient {
     }
 
     // Dispatch request
-    return axios(options)
+    // Await fetch outside the parsing chain so caller-thrown errors stay intact.
+    const responsePromise = this.options.customFetch
+      ? Promise.resolve(await this.fetchRequest(options))
+      : axios(options);
+    return responsePromise
       .then((response) => {
         // See: https://www.gate.io/docs/developers/apiv4/en/#return-format
         if (response.status >= 200 && response.status <= 204) {
@@ -315,6 +320,81 @@ export abstract class BaseRestClient {
         throw { response };
       })
       .catch((e) => this.parseException(e, options));
+  }
+
+  private async fetchRequest(
+    options: AxiosRequestConfig,
+  ): Promise<
+    Pick<AxiosResponse, 'data' | 'status' | 'statusText' | 'headers'>
+  > {
+    const data = options.data;
+    if (
+      data != null &&
+      typeof data !== 'string' &&
+      (!['[object Object]', '[object Array]'].includes(
+        Object.prototype.toString.call(data),
+      ) ||
+        typeof data.pipe === 'function')
+    ) {
+      throw new Error(
+        'customFetch does not support binary/multipart request bodies; use the default axios transport for this endpoint',
+      );
+    }
+
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(options.headers || {})) {
+      if (value != null && value !== false) {
+        headers[key] = String(value);
+      }
+    }
+
+    const init: CustomFetchRequestInit = {
+      method: options.method || 'GET',
+      headers,
+    };
+    if (data != null) {
+      init.body = typeof data === 'string' ? data : JSON.stringify(data);
+    }
+    if (
+      options.timeout &&
+      typeof AbortSignal !== 'undefined' &&
+      typeof AbortSignal.timeout === 'function'
+    ) {
+      init.signal = AbortSignal.timeout(options.timeout);
+    }
+
+    const fetchFn = this.options.customFetch!;
+    const res = await fetchFn(
+      axios.getUri({ url: options.url, params: options.params }),
+      init,
+    );
+    const text = await res.text();
+    let responseData: unknown = text;
+    try {
+      responseData = JSON.parse(text);
+    } catch {
+      // Match axios: preserve responses that are not JSON.
+    }
+    const responseHeaders: Record<string, string> = {};
+    res.headers.forEach((value, key) => {
+      responseHeaders[key.toLowerCase()] = value;
+    });
+    const response = {
+      data: responseData,
+      status: res.status,
+      statusText: res.statusText,
+      headers: responseHeaders,
+    };
+    if (res.status < 200 || res.status >= 300) {
+      this.parseException(
+        {
+          response,
+          message: `Request failed with status code ${res.status}`,
+        },
+        options,
+      );
+    }
+    return response;
   }
 
   /**
@@ -513,7 +593,9 @@ export abstract class BaseRestClient {
     isPublicApi?: boolean,
   ): Promise<AxiosRequestConfig> {
     const options: AxiosRequestConfig = {
-      ...this.globalRequestOptions,
+      ...(this.options.customFetch
+        ? { timeout: this.globalRequestOptions.timeout }
+        : this.globalRequestOptions),
       url: url,
       method: method,
       headers: {

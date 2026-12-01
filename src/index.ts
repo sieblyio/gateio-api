@@ -1,4 +1,9 @@
 export * from './lib/logger.js';
+export type {
+  CustomFetch,
+  CustomFetchRequestInit,
+  CustomFetchResponse,
+} from './lib/requestUtils.js';
 export * from './lib/websocket/websocket-util.js';
 export * from './RestClient.js';
 export * from './WebsocketAPIClient.js';
