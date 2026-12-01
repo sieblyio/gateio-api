@@ -1036,6 +1036,180 @@ node ./examples/spot/getTickers.js
 ```
 
 ================
+File: src/lib/websocket/WsStore.ts
+================
+import WebSocket from 'isomorphic-ws';
+⋮----
+import { DefaultLogger } from '../logger.js';
+import {
+  DeferredPromise,
+  WSConnectedResult,
+  WsConnectionStateEnum,
+  WsStoredState,
+} from './WsStore.types.js';
+⋮----
+/**
+ * Simple comparison of two objects, recursive for nested objects
+ */
+export function isDeepObjectMatch(object1: unknown, object2: unknown): boolean
+⋮----
+type DeferredPromiseRef =
+  (typeof DEFERRED_PROMISE_REF)[keyof typeof DEFERRED_PROMISE_REF];
+⋮----
+export class WsStore<
+WsKey extends string,
+⋮----
+constructor(logger: DefaultLogger)
+⋮----
+/** Get WS stored state for key, optionally create if missing */
+get(
+    key: WsKey,
+    createIfMissing?: true,
+  ): WsStoredState<TWSTopicSubscribeEventArgs>;
+⋮----
+get(
+    key: WsKey,
+    createIfMissing?: false,
+  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined;
+⋮----
+get(
+    key: WsKey,
+    createIfMissing?: boolean,
+  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
+⋮----
+getKeys(): WsKey[]
+⋮----
+create(key: WsKey): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
+⋮----
+delete(key: WsKey): void
+⋮----
+// TODO: should we allow this at all? Perhaps block this from happening...
+⋮----
+/* connection websocket */
+⋮----
+hasExistingActiveConnection(key: WsKey): boolean
+⋮----
+getWs(key: WsKey): WebSocket | undefined
+⋮----
+setWs(key: WsKey, wsConnection: WebSocket): WebSocket
+⋮----
+/**
+   * deferred promises
+   */
+⋮----
+getDeferredPromise<TSuccessResult = any>(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+  ): DeferredPromise<TSuccessResult> | undefined
+⋮----
+createDeferredPromise<TSuccessResult = any>(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+    throwIfExists: boolean,
+  ): DeferredPromise<TSuccessResult>
+⋮----
+// console.log('existing promise');
+⋮----
+// console.log('create promise');
+⋮----
+// TODO: Once stable, use Promise.withResolvers in future
+⋮----
+resolveDeferredPromise(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+    value: unknown,
+    removeAfter: boolean,
+  ): void
+⋮----
+rejectDeferredPromise(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+    value: unknown,
+    removeAfter: boolean,
+  ): void
+⋮----
+removeDeferredPromise(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+  ): void
+⋮----
+// Just in case it's pending
+⋮----
+rejectAllDeferredPromises(wsKey: WsKey, reason: string): void
+⋮----
+// Skip reserved keys, such as the connection promise
+⋮----
+/** Get promise designed to track a connection attempt in progress. Resolves once connected. */
+getConnectionInProgressPromise(
+    wsKey: WsKey,
+  ): DeferredPromise<WSConnectedResult> | undefined
+⋮----
+getAuthenticationInProgressPromise(
+    wsKey: WsKey,
+  ): DeferredPromise<WSConnectedResult & { event: any }> | undefined
+⋮----
+/**
+   * Create a deferred promise designed to track a connection attempt in progress.
+   *
+   * Will throw if existing promise is found.
+   */
+createConnectionInProgressPromise(
+    wsKey: WsKey,
+    throwIfExists: boolean,
+  ): DeferredPromise<WSConnectedResult>
+⋮----
+createAuthenticationInProgressPromise(
+    wsKey: WsKey,
+    throwIfExists: boolean,
+  ): DeferredPromise<WSConnectedResult & { event: any }>
+⋮----
+/** Remove promise designed to track a connection attempt in progress */
+removeConnectingInProgressPromise(wsKey: WsKey): void
+⋮----
+removeAuthenticationInProgressPromise(wsKey: WsKey): void
+⋮----
+/* connection state */
+⋮----
+isWsOpen(key: WsKey): boolean
+⋮----
+getConnectionState(key: WsKey): WsConnectionStateEnum
+⋮----
+setConnectionState(key: WsKey, state: WsConnectionStateEnum)
+⋮----
+isConnectionState(key: WsKey, state: WsConnectionStateEnum): boolean
+⋮----
+/**
+   * Check if we're currently in the process of opening a connection for any reason. Safer than only checking "CONNECTING" as the state
+   * @param key
+   * @returns
+   */
+isConnectionAttemptInProgress(key: WsKey): boolean
+⋮----
+const stateChangeTimeout = 15000; // allow a max 15 second timeout since the last state change before assuming stuck;
+⋮----
+/* subscribed topics */
+⋮----
+getTopics(key: WsKey): Set<TWSTopicSubscribeEventArgs>
+⋮----
+getTopicsByKey(): Record<string, Set<TWSTopicSubscribeEventArgs>>
+⋮----
+/**
+   * Find matching "topic" request from the store
+   * @param key
+   * @param topic
+   * @returns
+   */
+getMatchingTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
+⋮----
+addTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
+⋮----
+// Check for duplicate topic. If already tracked, don't store this one
+⋮----
+deleteTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
+⋮----
+// Check if we're subscribed to a topic like this
+
+================
 File: src/lib/websocket/WsStore.types.ts
 ================
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -3558,303 +3732,6 @@ private setupDefaultEventListeners()
 // JSON.stringify({ ...data, target: 'WebSocket' }),
 
 ================
-File: src/WebsocketClient.ts
-================
-import { BaseWebsocketClient, EmittableEvent } from './lib/BaseWSClient.js';
-import { neverGuard } from './lib/misc-util.js';
-import { CHANNEL_ID, MessageEventLike } from './lib/requestUtils.js';
-import {
-  SignAlgorithm,
-  SignEncodeMethod,
-  signMessage,
-} from './lib/webCryptoAPI.js';
-import {
-  getPrivateFuturesTopics,
-  getPrivateOptionsTopics,
-  getPrivateSpotTopics,
-  getPromiseRefForWSAPIRequest,
-  WS_BASE_URL_MAP,
-  WS_KEY_MAP,
-  WsKey,
-  WsMarket,
-  WsTopicRequest,
-} from './lib/websocket/websocket-util.js';
-import { WSConnectedResult } from './lib/websocket/WsStore.types.js';
-import {
-  WSAPIRequest,
-  WsOperation,
-  WsRequestOperationGate,
-  WsRequestPing,
-} from './types/websockets/requests.js';
-import {
-  WsAPITopicRequestParamMap,
-  WsAPITopicResponseMap,
-  WSAPIWsKey,
-  WsAPIWsKeyTopicMap,
-} from './types/websockets/wsAPI.js';
-⋮----
-export interface WSAPIRequestFlags {
-  /** If true, will skip auth requirement for WS API connection */
-  authIsOptional?: boolean | undefined;
-}
-⋮----
-/** If true, will skip auth requirement for WS API connection */
-⋮----
-/**
- * WS topics are always a string for gate. Some exchanges use complex objects
- */
-export type WsTopic = string;
-⋮----
-export class WebsocketClient extends BaseWebsocketClient<WsKey>
-⋮----
-/**
-   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library.
-   *
-   * Returns array of promises that individually resolve when each connection is successfully opened.
-   */
-public connectAll(): Promise<WSConnectedResult | undefined>[]
-⋮----
-/**
-   * Ensures the WS API connection is active and ready.
-   *
-   * You do not need to call this, but if you call this before making any WS API requests,
-   * it can accelerate the first request (by preparing the connection in advance).
-   */
-public connectWSAPI(wsKey: WSAPIWsKey, skipAuth?: boolean): Promise<unknown>
-⋮----
-/** This call automatically ensures the connection is active AND authenticated before resolving */
-⋮----
-/**
-   * Request subscription to one or more topics. Pass topics as either an array of strings, or array of objects (if the topic has parameters).
-   * Objects should be formatted as {topic: string, params: object}.
-   *
-   * - Subscriptions are automatically routed to the correct websocket connection.
-   * - Authentication/connection is automatic.
-   * - Resubscribe after network issues is automatic.
-   *
-   * Call `unsubscribe(topics)` to remove topics
-   */
-public subscribe(
-    requests:
-      | (WsTopicRequest<WsTopic> | WsTopic)
-      | (WsTopicRequest<WsTopic> | WsTopic)[],
-    wsKey: WsKey,
-  )
-⋮----
-/**
-   * Unsubscribe from one or more topics. Similar to subscribe() but in reverse.
-   *
-   * - Requests are automatically routed to the correct websocket connection.
-   * - These topics will be removed from the topic cache, so they won't be subscribed to again.
-   */
-public unsubscribe(
-    requests:
-      | (WsTopicRequest<WsTopic> | WsTopic)
-      | (WsTopicRequest<WsTopic> | WsTopic)[],
-    wsKey: WsKey,
-  )
-⋮----
-/**
-   * WS API Methods - similar to the REST API, but via WebSockets
-   */
-⋮----
-/**
-   * Send a Websocket API event on a connection. Returns a promise that resolves on reply.
-   *
-   * Returned promise is rejected if an exception is detected in the reply OR the connection disconnects for any reason (even if automatic reconnect will happen).
-   *
-   * After a fresh connection, you should always send a login request first.
-   *
-   * If you authenticated once and you're reconnected later (e.g. connection temporarily lost), the SDK will by default automatically:
-   * - Detect you were authenticated to the WS API before
-   * - Try to re-authenticate (up to 5 times, in case something (bad timestamp) goes wrong)
-   * - If it succeeds, it will emit the 'authenticated' event.
-   * - If it fails and gives up, it will emit an 'exception' event (type: 'wsapi.auth', reason: detailed text).
-   *
-   * You can turn off the automatic re-auth WS API logic using `reauthWSAPIOnReconnect: false` in the WSClient config.
-   *
-   * @param wsKey - The connection this event is for (e.g. "spotV4" | "perpFuturesUSDTV4" | "perpFuturesBTCV4" | "deliveryFuturesUSDTV4" | "deliveryFuturesBTCV4" | "optionsV4")
-   * @param channel - The channel this event is for (e.g. "spot.login" to authenticate)
-   * @param params - Any request parameters for the payload (contents of req_param in the docs). Signature generation is automatic, only send parameters such as order ID as per the docs.
-   * @returns Promise - tries to resolve with async WS API response. Rejects if disconnected or exception is seen in async WS API response
-   */
-⋮----
-// This overload allows the caller to omit the 3rd param, if it isn't required (e.g. for the login call)
-async sendWSAPIRequest<
-    TWSKey extends keyof WsAPIWsKeyTopicMap,
-    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
-    TWSParams extends
-      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
-    TWSAPIResponse extends
-      | WsAPITopicResponseMap[TWSChannel]
-      | object = WsAPITopicResponseMap[TWSChannel],
-  >(
-    wsKey: TWSKey,
-    channel: TWSChannel,
-    params?: TWSParams extends void | never ? undefined : TWSParams,
-    requestFlags?: WSAPIRequestFlags,
-  ): Promise<TWSAPIResponse>;
-⋮----
-async sendWSAPIRequest<
-    TWSKey extends keyof WsAPIWsKeyTopicMap = keyof WsAPIWsKeyTopicMap,
-    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
-    TWSParams extends
-      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
-    TWSAPIResponse = object,
-  >(
-    wsKey: TWSKey,
-    channel: TWSChannel,
-    params: TWSParams & { signRequest?: boolean },
-    requestFlags?: WSAPIRequestFlags,
-  ): Promise<any>
-⋮----
-// Some commands don't require authentication.
-⋮----
-// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey})...');
-⋮----
-// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
-⋮----
-// id: timeInSeconds,
-⋮----
-/**
-     * Some WS API requests require a timestamp to be included. assertIsConnected and assertIsAuthenticated
-     * can introduce a small delay before the actual request is sent, if not connected before that request is
-     * made. This can lead to a curious race condition, where the request timestamp is before
-     * the "authorizedSince" timestamp - as such, binance does not recognise the session as already authenticated.
-     *
-     * The below mechanism measures any delay introduced from the assert calls, and if the request includes a timestamp,
-     * it offsets that timestamp by the delay.
-     */
-⋮----
-// Sign request
-⋮----
-// Store deferred promise
-⋮----
-// Enrich returned promise with request context for easier debugging
-⋮----
-// throw e;
-⋮----
-// Send event
-⋮----
-// Return deferred promise, so caller can await this call
-⋮----
-/**
-   *
-   * Internal methods - not intended for public use
-   *
-   */
-⋮----
-protected getWsUrl(wsKey: WsKey): string
-⋮----
-protected sendPingEvent(wsKey: WsKey)
-⋮----
-protected sendPongEvent(wsKey: WsKey)
-⋮----
-// Send a protocol layer pong
-⋮----
-// NOT IN USE for gate.io, pings for gate are protocol layer pings
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-protected isWsPing(_msg: any): boolean
-⋮----
-protected isWsPong(msg: any): boolean
-⋮----
-/**
-   * Parse incoming events into categories, before emitting to the user
-   */
-protected resolveEmittableEvents(
-    wsKey: WsKey,
-    event: MessageEventLike,
-  ): EmittableEvent[]
-⋮----
-// WS API Exception
-⋮----
-// WS API Success
-⋮----
-// Most events use "event: 'update'" for topic updates
-// The legacy "futures.order_book" topic uses "all" for this field
-// 'futures.obu' is used for the orderbook v2 event. Oddly in a different structure than the other topics.
-⋮----
-// These are request/reply pattern events (e.g. after subscribing to topics or authenticating)
-⋮----
-// Request/reply pattern for authentication success
-⋮----
-/**
-   * Determines if a topic is for a private channel, using a hardcoded list of strings
-   */
-protected isPrivateTopicRequest(
-    request: WsTopicRequest<string>,
-    wsKey: WsKey,
-  ): boolean
-⋮----
-// No private announcements channels
-⋮----
-/**
-   * Not in use for gate.io
-   */
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-protected getWsMarketForWsKey(_wsKey: WsKey): WsMarket
-⋮----
-/**
-   * Not in use for gate.io
-   */
-protected getPrivateWSKeys(): WsKey[]
-⋮----
-protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
-⋮----
-/** Force subscription requests to be sent in smaller batches, if a number is returned */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-protected getMaxTopicsPerSubscribeEvent(_wsKey: WsKey): number | null
-⋮----
-/**
-   * Map one or more topics into fully prepared "subscribe request" events (already stringified and ready to send)
-   */
-protected async getWsOperationEventsForTopics(
-    topics: WsTopicRequest<string>[],
-    wsKey: WsKey,
-    operation: WsOperation,
-  ): Promise<string[]>
-⋮----
-// console.log(new Date(), `called getWsSubscribeEventsForTopics()`, topics);
-// console.trace();
-⋮----
-// Events that are ready to send (usually stringified JSON)
-⋮----
-/**
-   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
-   */
-private async getWsRequestEvents(
-    market: WsMarket,
-    operation: WsOperation,
-    requests: WsTopicRequest<string>[],
-    wsKey: WsKey,
-  ): Promise<WsRequestOperationGate<WsTopic>[]>
-⋮----
-// If private topic request, build auth part for request
-⋮----
-// No key or secret, push event as failed
-⋮----
-private async signMessage(
-    paramsStr: string,
-    secret: string,
-    method: 'hex' | 'base64',
-    algorithm: SignAlgorithm,
-  ): Promise<string>
-⋮----
-protected async getWsAuthRequestEvent(wsKey: WsKey): Promise<object>
-⋮----
-// id: timeInSeconds,
-⋮----
-/**
-   *
-   * @param requestEvent
-   * @returns A signed updated WS API request object, ready to be sent
-   */
-private async signWSAPIRequest<TRequestParams = object>(
-    requestEvent: WSAPIRequest<TRequestParams>,
-  ): Promise<WSAPIRequest<TRequestParams>>
-
-================
 File: .eslintrc.cjs
 ================
 // 'no-unused-vars': ['warn'],
@@ -5029,180 +4906,6 @@ export function safeTerminateWs(
   ws?: WebSocket | any,
   fallbackToClose?: boolean,
 ): boolean
-
-================
-File: src/lib/websocket/WsStore.ts
-================
-import WebSocket from 'isomorphic-ws';
-⋮----
-import { DefaultLogger } from '../logger.js';
-import {
-  DeferredPromise,
-  WSConnectedResult,
-  WsConnectionStateEnum,
-  WsStoredState,
-} from './WsStore.types.js';
-⋮----
-/**
- * Simple comparison of two objects, recursive for nested objects
- */
-export function isDeepObjectMatch(object1: unknown, object2: unknown): boolean
-⋮----
-type DeferredPromiseRef =
-  (typeof DEFERRED_PROMISE_REF)[keyof typeof DEFERRED_PROMISE_REF];
-⋮----
-export class WsStore<
-WsKey extends string,
-⋮----
-constructor(logger: DefaultLogger)
-⋮----
-/** Get WS stored state for key, optionally create if missing */
-get(
-    key: WsKey,
-    createIfMissing?: true,
-  ): WsStoredState<TWSTopicSubscribeEventArgs>;
-⋮----
-get(
-    key: WsKey,
-    createIfMissing?: false,
-  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined;
-⋮----
-get(
-    key: WsKey,
-    createIfMissing?: boolean,
-  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
-⋮----
-getKeys(): WsKey[]
-⋮----
-create(key: WsKey): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
-⋮----
-delete(key: WsKey): void
-⋮----
-// TODO: should we allow this at all? Perhaps block this from happening...
-⋮----
-/* connection websocket */
-⋮----
-hasExistingActiveConnection(key: WsKey): boolean
-⋮----
-getWs(key: WsKey): WebSocket | undefined
-⋮----
-setWs(key: WsKey, wsConnection: WebSocket): WebSocket
-⋮----
-/**
-   * deferred promises
-   */
-⋮----
-getDeferredPromise<TSuccessResult = any>(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-  ): DeferredPromise<TSuccessResult> | undefined
-⋮----
-createDeferredPromise<TSuccessResult = any>(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-    throwIfExists: boolean,
-  ): DeferredPromise<TSuccessResult>
-⋮----
-// console.log('existing promise');
-⋮----
-// console.log('create promise');
-⋮----
-// TODO: Once stable, use Promise.withResolvers in future
-⋮----
-resolveDeferredPromise(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-    value: unknown,
-    removeAfter: boolean,
-  ): void
-⋮----
-rejectDeferredPromise(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-    value: unknown,
-    removeAfter: boolean,
-  ): void
-⋮----
-removeDeferredPromise(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-  ): void
-⋮----
-// Just in case it's pending
-⋮----
-rejectAllDeferredPromises(wsKey: WsKey, reason: string): void
-⋮----
-// Skip reserved keys, such as the connection promise
-⋮----
-/** Get promise designed to track a connection attempt in progress. Resolves once connected. */
-getConnectionInProgressPromise(
-    wsKey: WsKey,
-  ): DeferredPromise<WSConnectedResult> | undefined
-⋮----
-getAuthenticationInProgressPromise(
-    wsKey: WsKey,
-  ): DeferredPromise<WSConnectedResult & { event: any }> | undefined
-⋮----
-/**
-   * Create a deferred promise designed to track a connection attempt in progress.
-   *
-   * Will throw if existing promise is found.
-   */
-createConnectionInProgressPromise(
-    wsKey: WsKey,
-    throwIfExists: boolean,
-  ): DeferredPromise<WSConnectedResult>
-⋮----
-createAuthenticationInProgressPromise(
-    wsKey: WsKey,
-    throwIfExists: boolean,
-  ): DeferredPromise<WSConnectedResult & { event: any }>
-⋮----
-/** Remove promise designed to track a connection attempt in progress */
-removeConnectingInProgressPromise(wsKey: WsKey): void
-⋮----
-removeAuthenticationInProgressPromise(wsKey: WsKey): void
-⋮----
-/* connection state */
-⋮----
-isWsOpen(key: WsKey): boolean
-⋮----
-getConnectionState(key: WsKey): WsConnectionStateEnum
-⋮----
-setConnectionState(key: WsKey, state: WsConnectionStateEnum)
-⋮----
-isConnectionState(key: WsKey, state: WsConnectionStateEnum): boolean
-⋮----
-/**
-   * Check if we're currently in the process of opening a connection for any reason. Safer than only checking "CONNECTING" as the state
-   * @param key
-   * @returns
-   */
-isConnectionAttemptInProgress(key: WsKey): boolean
-⋮----
-const stateChangeTimeout = 15000; // allow a max 15 second timeout since the last state change before assuming stuck;
-⋮----
-/* subscribed topics */
-⋮----
-getTopics(key: WsKey): Set<TWSTopicSubscribeEventArgs>
-⋮----
-getTopicsByKey(): Record<string, Set<TWSTopicSubscribeEventArgs>>
-⋮----
-/**
-   * Find matching "topic" request from the store
-   * @param key
-   * @param topic
-   * @returns
-   */
-getMatchingTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
-⋮----
-addTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
-⋮----
-// Check for duplicate topic. If already tracked, don't store this one
-⋮----
-deleteTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
-⋮----
-// Check if we're subscribed to a topic like this
 
 ================
 File: src/lib/multipartUtil.ts
@@ -6789,6 +6492,313 @@ export interface WithdrawalRecord {
 | 'REVIEW' // Under Review
 | 'SPLITPEND' // Split Pending
 | 'VERIFY'; // Verification in Progress
+
+================
+File: src/WebsocketClient.ts
+================
+import { BaseWebsocketClient, EmittableEvent } from './lib/BaseWSClient.js';
+import { neverGuard } from './lib/misc-util.js';
+import { CHANNEL_ID, MessageEventLike } from './lib/requestUtils.js';
+import {
+  SignAlgorithm,
+  SignEncodeMethod,
+  signMessage,
+} from './lib/webCryptoAPI.js';
+import {
+  getPrivateFuturesTopics,
+  getPrivateOptionsTopics,
+  getPrivateSpotTopics,
+  getPromiseRefForWSAPIRequest,
+  WS_BASE_URL_MAP,
+  WS_KEY_MAP,
+  WsKey,
+  WsMarket,
+  WsTopicRequest,
+} from './lib/websocket/websocket-util.js';
+import { DEFERRED_PROMISE_REF } from './lib/websocket/WsStore.js';
+import { WSConnectedResult } from './lib/websocket/WsStore.types.js';
+import {
+  WSAPIRequest,
+  WsOperation,
+  WsRequestOperationGate,
+  WsRequestPing,
+} from './types/websockets/requests.js';
+import {
+  WsAPITopicRequestParamMap,
+  WsAPITopicResponseMap,
+  WSAPIWsKey,
+  WsAPIWsKeyTopicMap,
+} from './types/websockets/wsAPI.js';
+⋮----
+export interface WSAPIRequestFlags {
+  /** If true, will skip auth requirement for WS API connection */
+  authIsOptional?: boolean | undefined;
+}
+⋮----
+/** If true, will skip auth requirement for WS API connection */
+⋮----
+/**
+ * WS topics are always a string for gate. Some exchanges use complex objects
+ */
+export type WsTopic = string;
+⋮----
+export class WebsocketClient extends BaseWebsocketClient<WsKey>
+⋮----
+/**
+   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library.
+   *
+   * Returns array of promises that individually resolve when each connection is successfully opened.
+   */
+public connectAll(): Promise<WSConnectedResult | undefined>[]
+⋮----
+/**
+   * Ensures the WS API connection is active and ready.
+   *
+   * You do not need to call this, but if you call this before making any WS API requests,
+   * it can accelerate the first request (by preparing the connection in advance).
+   * A rejected login rejects waiting requests and clears the login attempt so a later call can retry
+   * (not when authPrivateConnectionsOnConnect is enabled; failures are then only emitted as exceptions).
+   */
+public connectWSAPI(wsKey: WSAPIWsKey, skipAuth?: boolean): Promise<unknown>
+⋮----
+/** This call automatically ensures the connection is active AND authenticated before resolving */
+⋮----
+/**
+   * Request subscription to one or more topics. Pass topics as either an array of strings, or array of objects (if the topic has parameters).
+   * Objects should be formatted as {topic: string, params: object}.
+   *
+   * - Subscriptions are automatically routed to the correct websocket connection.
+   * - Authentication/connection is automatic.
+   * - Resubscribe after network issues is automatic.
+   *
+   * Call `unsubscribe(topics)` to remove topics
+   */
+public subscribe(
+    requests:
+      | (WsTopicRequest<WsTopic> | WsTopic)
+      | (WsTopicRequest<WsTopic> | WsTopic)[],
+    wsKey: WsKey,
+  )
+⋮----
+/**
+   * Unsubscribe from one or more topics. Similar to subscribe() but in reverse.
+   *
+   * - Requests are automatically routed to the correct websocket connection.
+   * - These topics will be removed from the topic cache, so they won't be subscribed to again.
+   */
+public unsubscribe(
+    requests:
+      | (WsTopicRequest<WsTopic> | WsTopic)
+      | (WsTopicRequest<WsTopic> | WsTopic)[],
+    wsKey: WsKey,
+  )
+⋮----
+/**
+   * WS API Methods - similar to the REST API, but via WebSockets
+   */
+⋮----
+/**
+   * Send a Websocket API event on a connection. Returns a promise that resolves on reply.
+   *
+   * Returned promise is rejected if an exception is detected in the reply OR the connection disconnects for any reason (even if automatic reconnect will happen).
+   *
+   * After a fresh connection, you should always send a login request first.
+   *
+   * If you authenticated once and you're reconnected later (e.g. connection temporarily lost), the SDK will by default automatically:
+   * - Detect you were authenticated to the WS API before
+   * - Try to re-authenticate (up to 5 times, in case something (bad timestamp) goes wrong)
+   * - If it succeeds, it will emit the 'authenticated' event.
+   * - If it fails and gives up, it will emit an 'exception' event (type: 'wsapi.auth', reason: detailed text).
+   *
+   * You can turn off the automatic re-auth WS API logic using `reauthWSAPIOnReconnect: false` in the WSClient config.
+   *
+   * @param wsKey - The connection this event is for (e.g. "spotV4" | "perpFuturesUSDTV4" | "perpFuturesBTCV4" | "deliveryFuturesUSDTV4" | "deliveryFuturesBTCV4" | "optionsV4")
+   * @param channel - The channel this event is for (e.g. "spot.login" to authenticate)
+   * @param params - Any request parameters for the payload (contents of req_param in the docs). Signature generation is automatic, only send parameters such as order ID as per the docs.
+   * @returns Promise - tries to resolve with async WS API response. Rejects if disconnected or exception is seen in async WS API response
+   */
+⋮----
+// This overload allows the caller to omit the 3rd param, if it isn't required (e.g. for the login call)
+async sendWSAPIRequest<
+    TWSKey extends keyof WsAPIWsKeyTopicMap,
+    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
+    TWSParams extends
+      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
+    TWSAPIResponse extends
+      | WsAPITopicResponseMap[TWSChannel]
+      | object = WsAPITopicResponseMap[TWSChannel],
+  >(
+    wsKey: TWSKey,
+    channel: TWSChannel,
+    params?: TWSParams extends void | never ? undefined : TWSParams,
+    requestFlags?: WSAPIRequestFlags,
+  ): Promise<TWSAPIResponse>;
+⋮----
+async sendWSAPIRequest<
+    TWSKey extends keyof WsAPIWsKeyTopicMap = keyof WsAPIWsKeyTopicMap,
+    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
+    TWSParams extends
+      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
+    TWSAPIResponse = object,
+  >(
+    wsKey: TWSKey,
+    channel: TWSChannel,
+    params: TWSParams & { signRequest?: boolean },
+    requestFlags?: WSAPIRequestFlags,
+  ): Promise<any>
+⋮----
+// Some commands don't require authentication.
+⋮----
+// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey})...');
+⋮----
+// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
+⋮----
+// id: timeInSeconds,
+⋮----
+/**
+     * Some WS API requests require a timestamp to be included. assertIsConnected and assertIsAuthenticated
+     * can introduce a small delay before the actual request is sent, if not connected before that request is
+     * made. This can lead to a curious race condition, where the request timestamp is before
+     * the "authorizedSince" timestamp - as such, binance does not recognise the session as already authenticated.
+     *
+     * The below mechanism measures any delay introduced from the assert calls, and if the request includes a timestamp,
+     * it offsets that timestamp by the delay.
+     */
+⋮----
+// Sign request
+⋮----
+// Store deferred promise
+⋮----
+// Enrich returned promise with request context for easier debugging
+⋮----
+// throw e;
+⋮----
+// Send event
+⋮----
+// Return deferred promise, so caller can await this call
+⋮----
+/**
+   *
+   * Internal methods - not intended for public use
+   *
+   */
+⋮----
+protected getWsUrl(wsKey: WsKey): string
+⋮----
+protected sendPingEvent(wsKey: WsKey)
+⋮----
+protected sendPongEvent(wsKey: WsKey)
+⋮----
+// Send a protocol layer pong
+⋮----
+// NOT IN USE for gate.io, pings for gate are protocol layer pings
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+protected isWsPing(_msg: any): boolean
+⋮----
+protected isWsPong(msg: any): boolean
+⋮----
+/**
+   * Parse incoming events into categories, before emitting to the user
+   */
+protected resolveEmittableEvents(
+    wsKey: WsKey,
+    event: MessageEventLike,
+  ): EmittableEvent[]
+⋮----
+// WS API Exception
+⋮----
+// Login requests made by connectWSAPI() use the shared auth promise,
+// rather than a request-specific promise. Reject all callers waiting
+// for that login and remove it so the next call can authenticate again.
+// Skipped when authPrivateConnectionsOnConnect is enabled: the shared
+// on-open handler awaits this promise without a catch, so rejecting it
+// there would surface as an unhandled rejection.
+⋮----
+// WS API Success
+⋮----
+// Most events use "event: 'update'" for topic updates
+// The legacy "futures.order_book" topic uses "all" for this field
+// 'futures.obu' is used for the orderbook v2 event. Oddly in a different structure than the other topics.
+⋮----
+// These are request/reply pattern events (e.g. after subscribing to topics or authenticating)
+⋮----
+// Request/reply pattern for authentication success
+⋮----
+/**
+   * Determines if a topic is for a private channel, using a hardcoded list of strings
+   */
+protected isPrivateTopicRequest(
+    request: WsTopicRequest<string>,
+    wsKey: WsKey,
+  ): boolean
+⋮----
+// No private announcements channels
+⋮----
+/**
+   * Not in use for gate.io
+   */
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+protected getWsMarketForWsKey(_wsKey: WsKey): WsMarket
+⋮----
+/**
+   * Not in use for gate.io
+   */
+protected getPrivateWSKeys(): WsKey[]
+⋮----
+protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
+⋮----
+/** Force subscription requests to be sent in smaller batches, if a number is returned */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+protected getMaxTopicsPerSubscribeEvent(_wsKey: WsKey): number | null
+⋮----
+/**
+   * Map one or more topics into fully prepared "subscribe request" events (already stringified and ready to send)
+   */
+protected async getWsOperationEventsForTopics(
+    topics: WsTopicRequest<string>[],
+    wsKey: WsKey,
+    operation: WsOperation,
+  ): Promise<string[]>
+⋮----
+// console.log(new Date(), `called getWsSubscribeEventsForTopics()`, topics);
+// console.trace();
+⋮----
+// Events that are ready to send (usually stringified JSON)
+⋮----
+/**
+   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
+   */
+private async getWsRequestEvents(
+    market: WsMarket,
+    operation: WsOperation,
+    requests: WsTopicRequest<string>[],
+    wsKey: WsKey,
+  ): Promise<WsRequestOperationGate<WsTopic>[]>
+⋮----
+// If private topic request, build auth part for request
+⋮----
+// No key or secret, push event as failed
+⋮----
+private async signMessage(
+    paramsStr: string,
+    secret: string,
+    method: 'hex' | 'base64',
+    algorithm: SignAlgorithm,
+  ): Promise<string>
+⋮----
+protected async getWsAuthRequestEvent(wsKey: WsKey): Promise<object>
+⋮----
+// id: timeInSeconds,
+⋮----
+/**
+   *
+   * @param requestEvent
+   * @returns A signed updated WS API request object, ready to be sent
+   */
+private async signWSAPIRequest<TRequestParams = object>(
+    requestEvent: WSAPIRequest<TRequestParams>,
+  ): Promise<WSAPIRequest<TRequestParams>>
 
 ================
 File: webpack/webpack.config.cjs
@@ -13025,224 +13035,6 @@ export interface UpdateCrossExPositionsMarginReq {
 }
 
 ================
-File: src/types/request/spot.ts
-================
-/**==========================================================================================================================
- * SPOT
- * ==========================================================================================================================
- */
-⋮----
-/** Limit-order take-profit / stop-loss on create */
-export interface SpotOrderTPSL {
-  trigger_price: string;
-  order_price: string;
-}
-⋮----
-/** Limit-order take-profit / stop-loss on amend; `{}` cancels, `null` leaves unchanged */
-export type PatchSpotOrderTPSL = SpotOrderTPSL | {} | null;
-⋮----
-export interface GetSpotOrderBookReq {
-  currency_pair: string;
-  interval?: string;
-  limit?: number;
-  with_id?: boolean;
-}
-⋮----
-export interface GetSpotTradesReq {
-  currency_pair: string;
-  limit?: number;
-  last_id?: string;
-  reverse?: boolean;
-  from?: number;
-  to?: number;
-  page?: number;
-}
-⋮----
-export interface GetSpotCandlesReq {
-  currency_pair: string;
-  limit?: number;
-  from?: number;
-  to?: number;
-  interval?:
-    | '1s'
-    | '10s'
-    | '1m'
-    | '5m'
-    | '15m'
-    | '30m'
-    | '1h'
-    | '4h'
-    | '8h'
-    | '1d'
-    | '7d'
-    | '30d';
-}
-⋮----
-export interface GetSpotAccountBookReq {
-  currency?: string;
-  from?: number;
-  to?: number;
-  page?: number;
-  limit?: number;
-  /**
-   * BizType / business type filter. Sub-account transfer internal BizType values include
-   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
-   */
-  type?: string;
-  code?: string;
-}
-⋮----
-/**
-   * BizType / business type filter. Sub-account transfer internal BizType values include
-   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
-   */
-⋮----
-export interface SubmitSpotClosePosCrossDisabledReq {
-  text?: string;
-  currency_pair: string;
-  amount: string;
-  price: string;
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-}
-⋮----
-export interface GetSpotOrdersReq {
-  currency_pair: string;
-  status: 'open' | 'finished';
-  page?: number;
-  limit?: number;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  from?: number;
-  to?: number;
-  side?: 'buy' | 'sell';
-}
-⋮----
-export interface CancelSpotBatchOrdersReq {
-  currency_pair: string;
-  id: string;
-  account?: 'cross_margin';
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-}
-⋮----
-export interface DeleteSpotOrderReq {
-  order_id: string;
-  currency_pair: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-  xGateExptime?: number;
-}
-⋮----
-export interface GetSpotOrderReq {
-  order_id: string;
-  currency_pair: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-}
-⋮----
-export interface GetSpotTradingHistoryReq {
-  currency_pair?: string;
-  limit?: number;
-  page?: number;
-  order_id?: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  from?: number;
-  to?: number;
-}
-⋮----
-export interface UpdateSpotBatchOrdersReq {
-  order_id?: string;
-  currency_pair?: string;
-  amount?: string;
-  price?: string;
-  amend_text?: string;
-  stop_loss?: PatchSpotOrderTPSL;
-  stop_profit?: PatchSpotOrderTPSL;
-}
-⋮----
-export interface GetSpotInsuranceHistoryReq {
-  business: 'margin' | 'unified';
-  currency: string;
-  from: number;
-  to: number;
-  page?: number;
-  limit?: number;
-}
-⋮----
-export interface GetSpotAutoOrdersReq {
-  status: 'open' | 'finished';
-  market?: string;
-  account?: 'normal' | 'margin' | 'cross_margin' | 'unified';
-  limit?: number;
-  offset?: number;
-}
-⋮----
-export interface SubmitSpotOrderReq {
-  xGateExptime?: number;
-  side: 'buy' | 'sell';
-  amount: string;
-  text?: string;
-  currency_pair: string;
-  type?: 'limit' | 'market';
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  price?: string;
-  time_in_force?: 'gtc' | 'ioc' | 'poc' | 'fok';
-  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
-  rpi_taker_access?: boolean;
-  iceberg?: string;
-  auto_borrow?: boolean;
-  auto_repay?: boolean;
-  /** Redeem Simple Earn funds when placing an order */
-  use_earn?: boolean | null;
-  stp_act?: string;
-  action_mode?: string;
-  stop_loss?: PatchSpotOrderTPSL;
-  stop_profit?: PatchSpotOrderTPSL;
-  post_only?: boolean;
-  trade_quote?: string;
-}
-⋮----
-/** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
-⋮----
-/** Redeem Simple Earn funds when placing an order */
-⋮----
-export interface UpdateSpotOrderReq {
-  xGateExptime?: number;
-  order_id: string;
-  currency_pair: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  amount?: string;
-  price?: string;
-  amend_text?: string;
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-  stop_loss?: PatchSpotOrderTPSL;
-  stop_profit?: PatchSpotOrderTPSL;
-}
-⋮----
-/** GET /spot/pov_orders */
-export interface GetSpotPovOrdersReq {
-  status: 'open' | 'finished';
-  currency_pair?: string;
-  side?: 'buy' | 'sell';
-  page?: number;
-  limit?: number;
-}
-⋮----
-/** POST /spot/pov_orders */
-export interface CreateSpotPovOrderReq {
-  currency_pair: string;
-  side: 'buy' | 'sell';
-  amount: string;
-  participation_rate: 5 | 10 | 20 | 40;
-  ttl: '1h' | '6h' | '12h' | '1d' | '2d' | '3d' | '4d' | '5d' | '6d' | '7d';
-  limit_price?: string;
-  trigger_price?: string;
-  text?: string;
-}
-⋮----
-/** DELETE /spot/pov_orders */
-export interface CancelSpotPovOrdersReq {
-  currency_pair?: string;
-}
-
-================
 File: src/types/response/crossex.ts
 ================
 /**==========================================================================================================================
@@ -14261,6 +14053,229 @@ export interface TradFiSymbolCommissionItem {
 }
 
 ================
+File: src/types/request/spot.ts
+================
+/**==========================================================================================================================
+ * SPOT
+ * ==========================================================================================================================
+ */
+⋮----
+/** Limit-order take-profit / stop-loss on create */
+export interface SpotOrderTPSL {
+  trigger_price: string;
+  order_price: string;
+}
+⋮----
+/** Limit-order take-profit / stop-loss on amend; `{}` cancels, `null` leaves unchanged */
+export type PatchSpotOrderTPSL = SpotOrderTPSL | {} | null;
+⋮----
+export interface GetSpotOrderBookReq {
+  currency_pair: string;
+  interval?: string;
+  limit?: number;
+  with_id?: boolean;
+}
+⋮----
+export interface GetSpotTradesReq {
+  currency_pair: string;
+  limit?: number;
+  last_id?: string;
+  reverse?: boolean;
+  from?: number;
+  to?: number;
+  page?: number;
+}
+⋮----
+export interface GetSpotCandlesReq {
+  currency_pair: string;
+  limit?: number;
+  from?: number;
+  to?: number;
+  interval?:
+    | '1s'
+    | '10s'
+    | '1m'
+    | '5m'
+    | '15m'
+    | '30m'
+    | '1h'
+    | '4h'
+    | '8h'
+    | '1d'
+    | '7d'
+    | '30d';
+}
+⋮----
+export interface GetSpotAccountBookReq {
+  currency?: string;
+  from?: number;
+  to?: number;
+  page?: number;
+  limit?: number;
+  /**
+   * BizType / business type filter. Sub-account transfer internal BizType values include
+   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
+   */
+  type?: string;
+  code?: string;
+}
+⋮----
+/**
+   * BizType / business type filter. Sub-account transfer internal BizType values include
+   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
+   */
+⋮----
+export interface SubmitSpotClosePosCrossDisabledReq {
+  text?: string;
+  currency_pair: string;
+  amount: string;
+  price: string;
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+}
+⋮----
+export interface GetSpotOrdersReq {
+  currency_pair: string;
+  status: 'open' | 'finished';
+  page?: number;
+  limit?: number;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  from?: number;
+  to?: number;
+  side?: 'buy' | 'sell';
+}
+⋮----
+export interface CancelSpotBatchOrdersReq {
+  currency_pair: string;
+  id: string;
+  account?: 'cross_margin';
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+}
+⋮----
+export interface DeleteSpotOrderReq {
+  order_id: string;
+  currency_pair: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+  xGateExptime?: number;
+}
+⋮----
+export interface GetSpotOrderReq {
+  order_id: string;
+  currency_pair: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+}
+⋮----
+export interface GetSpotTradingHistoryReq {
+  currency_pair?: string;
+  limit?: number;
+  page?: number;
+  order_id?: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  from?: number;
+  to?: number;
+}
+⋮----
+export interface UpdateSpotBatchOrdersReq {
+  order_id?: string;
+  currency_pair?: string;
+  amount?: string;
+  price?: string;
+  amend_text?: string;
+  stop_loss?: PatchSpotOrderTPSL;
+  stop_profit?: PatchSpotOrderTPSL;
+}
+⋮----
+export interface GetSpotInsuranceHistoryReq {
+  business: 'margin' | 'unified';
+  currency: string;
+  from: number;
+  to: number;
+  page?: number;
+  limit?: number;
+}
+⋮----
+export interface CancelAllSpotPriceTriggeredOrdersReq {
+  market?: string;
+  account?: 'normal' | 'margin' | 'cross_margin';
+}
+⋮----
+export interface GetSpotAutoOrdersReq {
+  status: 'open' | 'finished';
+  market?: string;
+  account?: 'normal' | 'margin' | 'cross_margin' | 'unified';
+  limit?: number;
+  offset?: number;
+}
+⋮----
+export interface SubmitSpotOrderReq {
+  xGateExptime?: number;
+  side: 'buy' | 'sell';
+  amount: string;
+  text?: string;
+  currency_pair: string;
+  type?: 'limit' | 'market';
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  price?: string;
+  time_in_force?: 'gtc' | 'ioc' | 'poc' | 'fok';
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+  rpi_taker_access?: boolean;
+  iceberg?: string;
+  auto_borrow?: boolean;
+  auto_repay?: boolean;
+  /** Redeem Simple Earn funds when placing an order */
+  use_earn?: boolean | null;
+  stp_act?: string;
+  action_mode?: string;
+  stop_loss?: PatchSpotOrderTPSL;
+  stop_profit?: PatchSpotOrderTPSL;
+  post_only?: boolean;
+  trade_quote?: string;
+}
+⋮----
+/** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+⋮----
+/** Redeem Simple Earn funds when placing an order */
+⋮----
+export interface UpdateSpotOrderReq {
+  xGateExptime?: number;
+  order_id: string;
+  currency_pair: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  amount?: string;
+  price?: string;
+  amend_text?: string;
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+  stop_loss?: PatchSpotOrderTPSL;
+  stop_profit?: PatchSpotOrderTPSL;
+}
+⋮----
+/** GET /spot/pov_orders */
+export interface GetSpotPovOrdersReq {
+  status: 'open' | 'finished';
+  currency_pair?: string;
+  side?: 'buy' | 'sell';
+  page?: number;
+  limit?: number;
+}
+⋮----
+/** POST /spot/pov_orders */
+export interface CreateSpotPovOrderReq {
+  currency_pair: string;
+  side: 'buy' | 'sell';
+  amount: string;
+  participation_rate: 5 | 10 | 20 | 40;
+  ttl: '1h' | '6h' | '12h' | '1d' | '2d' | '3d' | '4d' | '5d' | '6d' | '7d';
+  limit_price?: string;
+  trigger_price?: string;
+  text?: string;
+}
+⋮----
+/** DELETE /spot/pov_orders */
+export interface CancelSpotPovOrdersReq {
+  currency_pair?: string;
+}
+
+================
 File: src/types/response/spot.ts
 ================
 /**==========================================================================================================================
@@ -14520,8 +14535,11 @@ export interface SpotInsuranceHistory {
 ⋮----
 export interface SpotPriceTriggeredOrder {
   trigger: {
+    /** Threshold used by the trigger condition. */
     price: string;
+    /** Compares the market price against `price`: fires when market price >= or <= the threshold. */
     rule: '>=' | '<=';
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
     expiration?: number;
   };
   put: {
@@ -14542,6 +14560,12 @@ export interface SpotPriceTriggeredOrder {
   status?: 'open' | 'cancelled' | 'finish' | 'failed' | 'expired';
   reason?: string;
 }
+⋮----
+/** Threshold used by the trigger condition. */
+⋮----
+/** Compares the market price against `price`: fires when market price >= or <= the threshold. */
+⋮----
+/** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
 ⋮----
 export interface GetSpotOpenOrdersResp {
   currency_pair: string;
@@ -14896,10 +14920,18 @@ export interface SubmitFuturesTriggeredOrderReq {
     auto_size?: string;
   };
   trigger: {
+    /** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
     strategy_type?: 0 | 1;
+    /** Reference price: 0: last trade, 1: mark, 2: index. */
     price_type?: 0 | 1 | 2;
-    price: string; // Required: Price value for price trigger
-    rule: 1 | 2; // Required: Price Condition Type (1: >=, 2: <=)
+    /** Threshold used by the trigger condition. */
+    price: string;
+    /**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
+    rule: 1 | 2;
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
     expiration?: number;
   };
   order_type?:
@@ -14916,8 +14948,23 @@ export interface SubmitFuturesTriggeredOrderReq {
 ⋮----
 price: string; // Required: Order price. Set to 0 to use market price
 ⋮----
-price: string; // Required: Price value for price trigger
-rule: 1 | 2; // Required: Price Condition Type (1: >=, 2: <=)
+/** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
+⋮----
+/** Reference price: 0: last trade, 1: mark, 2: index. */
+⋮----
+/** Threshold used by the trigger condition. */
+⋮----
+/**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
+⋮----
+/** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
+⋮----
+export interface CancelAllFuturesPriceTriggeredOrdersReq {
+  settle: FuturesSettle;
+  contract: string;
+}
 ⋮----
 export interface GetFuturesAutoOrdersReq {
   settle: FuturesSettle;
@@ -14971,7 +15018,8 @@ export interface UpdateFuturesPriceTriggeredOrderReq {
   /** When fully closing in single-position mode, set true */
   close?: boolean;
   trigger_price?: string;
-  price_type?: 0 | 1 | 2; // 0 - Latest trade price, 1 - Mark price, 2 - Index price
+  /** Reference price: 0: last trade, 1: mark, 2: index. */
+  price_type?: 0 | 1 | 2;
   auto_size?: string; // Not required in single position mode
 }
 ⋮----
@@ -14979,7 +15027,8 @@ export interface UpdateFuturesPriceTriggeredOrderReq {
 ⋮----
 /** When fully closing in single-position mode, set true */
 ⋮----
-price_type?: 0 | 1 | 2; // 0 - Latest trade price, 1 - Mark price, 2 - Index price
+/** Reference price: 0: last trade, 1: mark, 2: index. */
+⋮----
 auto_size?: string; // Not required in single position mode
 ⋮----
 /** GET /futures/{settle}/get_leverage/{contract} — v4.106.43: pos_margin_mode and dual_side required */
@@ -15685,10 +15734,18 @@ export interface FuturesPriceTriggeredOrder {
     is_close?: boolean;
   };
   trigger: {
+    /** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
     strategy_type?: 0 | 1;
+    /** Reference price: 0: last trade, 1: mark, 2: index. */
     price_type?: 0 | 1 | 2;
+    /** Threshold used by the trigger condition. */
     price?: string;
+    /**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
     rule?: 1 | 2;
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
     expiration?: number;
   };
   id?: number; // int64 price-triggered order id
@@ -15712,6 +15769,19 @@ export interface FuturesPriceTriggeredOrder {
     | 'plan-close-short-position';
   me_order_id?: number; // int64
 }
+⋮----
+/** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
+⋮----
+/** Reference price: 0: last trade, 1: mark, 2: index. */
+⋮----
+/** Threshold used by the trigger condition. */
+⋮----
+/**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
+⋮----
+/** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
 ⋮----
 id?: number; // int64 price-triggered order id
 /**
@@ -16734,6 +16804,7 @@ import {
   BatchAmendOrderReq,
   BatchFundingRatesReq,
   BatchTerminateTrailOrdersReq,
+  CancelAllFuturesPriceTriggeredOrdersReq,
   CreateChaseOrderReq,
   CreateTrailOrderReq,
   DeleteAllFuturesOrdersReq,
@@ -16859,6 +16930,7 @@ import {
   PartnerTransactionReq,
 } from './types/request/rebate.js';
 import {
+  CancelAllSpotPriceTriggeredOrdersReq,
   CancelSpotBatchOrdersReq,
   CancelSpotPovOrdersReq,
   CreateSpotPovOrderReq,
@@ -18398,9 +18470,9 @@ submitSpotPriceTriggerOrder(params: SpotPriceTriggeredOrder): Promise<{
   }>
 ⋮----
 /**
-   * Retrieve running auto order list
+   * Retrieve open or finished price-triggered orders
    *
-   * @param params Parameters for retrieving running auto order list
+   * @param params Parameters for retrieving price-triggered orders by status
    * @returns Promise<SpotPriceTriggeredOrder[]>
    */
 getSpotAutoOrders(
@@ -18408,10 +18480,21 @@ getSpotAutoOrders(
   ): Promise<SpotPriceTriggeredOrder[]>
 ⋮----
 /**
-   * Cancel all open orders
+   * Cancel all open price-triggered orders
+   *
+   * @param params Parameters for cancelling all open price-triggered orders
+   * @returns Promise<SpotPriceTriggeredOrder[]>
+   */
+cancelAllSpotPriceTriggeredOrders(
+    params?: CancelAllSpotPriceTriggeredOrdersReq,
+  ): Promise<SpotPriceTriggeredOrder[]>
+⋮----
+/**
+   * Cancel all open price-triggered orders
    *
    * @param params Parameters for cancelling all open orders
    * @returns Promise<SpotPriceTriggeredOrder[]>
+   * @deprecated Use cancelAllSpotPriceTriggeredOrders(). This cancels price-triggered orders only, not normal open orders.
    */
 cancelAllOpenSpotOrders(params?: {
     market?: string;
@@ -19588,10 +19671,21 @@ getFuturesAutoOrders(
   ): Promise<FuturesPriceTriggeredOrder[]>
 ⋮----
 /**
-   * Cancel all open orders
+   * Cancel all open price-triggered orders
+   *
+   * @param params Parameters for cancelling all open price-triggered orders
+   * @returns Promise<FuturesPriceTriggeredOrder[]>
+   */
+cancelAllFuturesPriceTriggeredOrders(
+    params: CancelAllFuturesPriceTriggeredOrdersReq,
+  ): Promise<FuturesPriceTriggeredOrder[]>
+⋮----
+/**
+   * Cancel all open price-triggered orders
    *
    * @param params Parameters for cancelling all open orders
    * @returns Promise<FuturesPriceTriggeredOrder[]>
+   * @deprecated Use cancelAllFuturesPriceTriggeredOrders(). This cancels price-triggered orders only, not normal open orders.
    */
 cancelAllOpenFuturesOrders(params: {
     settle: FuturesSettle;
