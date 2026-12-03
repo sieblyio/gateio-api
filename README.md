@@ -294,16 +294,16 @@ ws.subscribe({ topic: 'spot.tickers', payload: ['BTC_USDT'] }, 'spotV4');
 
 ## Edge runtimes / native fetch (optional)
 
-Pass `customFetch` to use native fetch or your own fetcher for REST requests:
+Pass `customFetchFn` to use native fetch or your own fetcher for REST requests:
 
 ```ts
-const client = new RestClient({ apiKey, apiSecret, customFetch: fetch });
+const client = new RestClient({ apiKey, apiSecret, customFetchFn: fetch });
 
 // Cloudflare Workers with a service binding / egress fetcher:
 const workerClient = new RestClient({
   apiKey,
   apiSecret,
-  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
 });
 ```
 
