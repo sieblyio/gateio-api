@@ -50,6 +50,10 @@ interface WSClientEventMap<WsKey extends string> {
   authenticated: (event: { wsKey: WsKey; event: any }) => void;
 }
 
+interface WSConnectionAttempt {
+  cancelled: boolean;
+}
+
 export interface EmittableEvent<TEvent = any> {
   eventType: 'response' | 'update' | 'exception' | 'authenticated';
   event: TEvent;
@@ -118,7 +122,7 @@ export abstract class BaseWebsocketClient<
 
   private timeOffsetMs: number = 0;
 
-  private connectionAttempts = new Map<TWSKey, { cancelled: boolean }>();
+  private connectionAttempts = new Map<TWSKey, WSConnectionAttempt>();
 
   constructor(
     options?: WSClientConfigurableOptions,
@@ -452,47 +456,67 @@ export abstract class BaseWebsocketClient<
     );
     const attempt = { cancelled: false };
     this.connectionAttempts.set(wsKey, attempt);
-    const isCurrent = () => this.connectionAttempts.get(wsKey) === attempt;
+    this.startConnectionAttempt(wsKey, attempt);
+    return deferred.promise;
+  }
 
-    const failed = (cause: unknown) => {
-      if (!isCurrent() || attempt.cancelled) {
-        return;
-      }
-      const error = new Error(
-        `WS connection to "${wsKey}" failed: ${cause instanceof Error ? cause.message : String(cause)}`,
-      );
-      this.rejectConnectionPromises(wsKey, error);
-      this.wsStore.rejectAllDeferredPromises(wsKey, error);
-      this.parseWsError('Connection failed', error, wsKey);
-      if (isCurrent() && !attempt.cancelled) {
-        this.reconnectWithDelay(wsKey, this.options.reconnectTimeout!);
-      }
-    };
-    const open = (url: string) => {
-      if (!isCurrent() || attempt.cancelled) {
-        return;
-      }
-      const ws = this.connectToWsUrl(url, wsKey, isCurrent, attempt);
-      this.wsStore.setWs(wsKey, ws);
-    };
+  private startConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: WSConnectionAttempt,
+  ): void {
     try {
       const url = this.getWsUrl(wsKey);
       if (typeof url === 'string') {
-        open(url);
+        this.openConnectionAttempt(wsKey, attempt, url);
       } else {
-        void url.then(open).catch(failed);
+        void url
+          .then((resolvedUrl) =>
+            this.openConnectionAttempt(wsKey, attempt, resolvedUrl),
+          )
+          .catch((error) => this.failConnectionAttempt(wsKey, attempt, error));
       }
     } catch (error) {
-      failed(error);
+      this.failConnectionAttempt(wsKey, attempt, error);
     }
-    return deferred.promise;
+  }
+
+  private openConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: WSConnectionAttempt,
+    url: string,
+  ): void {
+    const isCurrent = () => this.connectionAttempts.get(wsKey) === attempt;
+    if (!isCurrent() || attempt.cancelled) {
+      return;
+    }
+    const ws = this.connectToWsUrl(url, wsKey, isCurrent, attempt);
+    this.wsStore.setWs(wsKey, ws);
+  }
+
+  private failConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: WSConnectionAttempt,
+    cause: unknown,
+  ): void {
+    if (this.connectionAttempts.get(wsKey) !== attempt || attempt.cancelled) {
+      return;
+    }
+    const error = new Error(
+      `WS connection to "${wsKey}" failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+    );
+    this.rejectConnectionPromises(wsKey, error);
+    this.wsStore.rejectAllDeferredPromises(wsKey, error);
+    this.parseWsError('Connection failed', error, wsKey);
+    if (this.connectionAttempts.get(wsKey) === attempt && !attempt.cancelled) {
+      this.reconnectWithDelay(wsKey, this.options.reconnectTimeout!);
+    }
   }
 
   private connectToWsUrl(
     url: string,
     wsKey: TWSKey,
     isCurrent: () => boolean,
-    attempt: { cancelled: boolean },
+    attempt: WSConnectionAttempt,
   ): WebSocket {
     this.logger.trace(`Opening WS connection to URL: ${url}`, {
       ...WS_LOGGER_CATEGORY,
