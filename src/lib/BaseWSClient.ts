@@ -409,7 +409,13 @@ export abstract class BaseWebsocketClient<
     );
 
     const ws = this.getWs(wsKey);
-    ws?.close();
+    if (!ws) {
+      this.connectionAttempts.delete(wsKey);
+      this.wsStore.delete(wsKey);
+      return;
+    }
+
+    ws.close();
     if (force) {
       safeTerminateWs(ws);
     }
