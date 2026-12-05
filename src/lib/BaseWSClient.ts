@@ -269,7 +269,12 @@ export abstract class BaseWebsocketClient<
 
     // start connection process if it hasn't yet begun. Topics are automatically subscribed to on-connect
     if (!isConnected && !isConnectionInProgress) {
-      return this.connect(wsKey).catch((error) => {
+      const connection = this.connect(wsKey);
+      const attempt = this.connectionAttempts.get(wsKey);
+      return connection.catch((error) => {
+        if (attempt?.cancelled) {
+          return;
+        }
         this.emit('exception', { wsKey, error });
       });
     }
@@ -541,7 +546,7 @@ export abstract class BaseWebsocketClient<
       }
     };
     ws.onerror = (event: any) => {
-      if (isCurrent()) {
+      if (isCurrent() && !attempt.cancelled) {
         this.parseWsError('websocket error', event, wsKey);
       }
     };
