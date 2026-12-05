@@ -2418,6 +2418,178 @@ risk?: string; // Deprecated
 mmr?: string; // Refined description
 
 ================
+File: src/types/response/multicollateralLoan.ts
+================
+/**==========================================================================================================================
+ * MULTI COLLATERAL LOAN
+ * ==========================================================================================================================
+ */
+⋮----
+export interface MultiLoanOrder {
+  order_id: string;
+  order_type: string;
+  fixed_type: string;
+  fixed_rate: string;
+  expire_time: number;
+  auto_renew: boolean;
+  auto_repay: boolean;
+  current_ltv: string;
+  status: string;
+  borrow_time: number;
+  total_left_repay_usdt: string;
+  total_left_collateral_usdt: string;
+  borrow_currencies: {
+    currency: string;
+    index_price: string;
+    left_repay_principal: string;
+    left_repay_interest: string;
+    left_repay_usdt: string;
+  }[];
+  collateral_currencies: {
+    currency: string;
+    index_price: string;
+    left_collateral: string;
+    left_collateral_usdt: string;
+  }[];
+}
+⋮----
+export interface RepayMultiLoanResp {
+  order_id: number;
+  repaid_currencies: {
+    succeeded: boolean;
+    label?: string;
+    message?: string;
+    currency: string;
+    repaid_principal: string;
+    repaid_interest: string;
+  }[];
+}
+⋮----
+export interface MultiLoanRepayRecord {
+  order_id: number;
+  record_id: number;
+  init_ltv: string;
+  before_ltv: string;
+  after_ltv: string;
+  borrow_time: number;
+  repay_time: number;
+  borrow_currencies: {
+    currency: string;
+    index_price: string;
+    before_amount: string;
+    before_amount_usdt: string;
+    after_amount: string;
+    after_amount_usdt: string;
+  }[];
+  collateral_currencies: {
+    currency: string;
+    index_price: string;
+    before_amount: string;
+    before_amount_usdt: string;
+    after_amount: string;
+    after_amount_usdt: string;
+  }[];
+  repaid_currencies: {
+    currency: string;
+    index_price: string;
+    repaid_amount: string;
+    repaid_principal: string;
+    repaid_interest: string;
+    repaid_amount_usdt: string;
+  }[];
+  total_interest_list: {
+    currency: string;
+    index_price: string;
+    amount: string;
+    amount_usdt: string;
+  }[];
+  left_repay_interest_list: {
+    currency: string;
+    index_price: string;
+    before_amount: string;
+    before_amount_usdt: string;
+    after_amount: string;
+    after_amount_usdt: string;
+  }[];
+}
+⋮----
+export interface UpdateMultiLoanResp {
+  order_id: number;
+  collateral_currencies: {
+    succeeded: boolean;
+    label?: string;
+    message?: string;
+    currency: string;
+    amount: string;
+  }[];
+}
+⋮----
+export interface MultiLoanAdjustmentRecord {
+  order_id: number;
+  record_id: number;
+  before_ltv: string;
+  after_ltv: string;
+  operate_time: number;
+  borrow_currencies: {
+    currency: string;
+    index_price: string;
+    before_amount: string;
+    before_amount_usdt: string;
+    after_amount: string;
+    after_amount_usdt: string;
+  }[];
+  collateral_currencies: {
+    currency: string;
+    index_price: string;
+    before_amount: string;
+    before_amount_usdt: string;
+    after_amount: string;
+    after_amount_usdt: string;
+  }[];
+}
+⋮----
+export interface MultiLoanCurrencyQuota {
+  currency: string;
+  index_price: string;
+  min_quota: string;
+  left_quota: string;
+  left_quote_usdt: string;
+  /** Remaining borrow/collateral limit for fixed-term currency */
+  left_quota_fixed?: string;
+  /** Remaining currency limit for fixed-term converted to USDT */
+  left_quote_usdt_fixed?: string;
+}
+⋮----
+/** Remaining borrow/collateral limit for fixed-term currency */
+⋮----
+/** Remaining currency limit for fixed-term converted to USDT */
+⋮----
+export interface MultiLoanSupportedCurrencies {
+  loan_currencies: {
+    currency: string;
+    price: string;
+  }[];
+  collateral_currencies: {
+    currency: string;
+    index_price: string;
+    discount: string;
+  }[];
+}
+⋮----
+export interface MultiLoanRatio {
+  init_ltv: string;
+  alert_ltv: string;
+  liquidate_ltv: string;
+}
+⋮----
+export interface MultiLoanFixedRate {
+  currency: string;
+  rate_7d: string;
+  rate_30d: string;
+  update_time: number;
+}
+
+================
 File: src/types/response/subaccount.ts
 ================
 export interface SubAccount {
@@ -4473,458 +4645,6 @@ deleteTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
 // Check if we're subscribed to a topic like this
 
 ================
-File: src/lib/BaseWSClient.ts
-================
-import EventEmitter from 'events';
-import WebSocket from 'isomorphic-ws';
-⋮----
-import {
-  WebsocketClientOptions,
-  WSClientConfigurableOptions,
-} from '../types/websockets/client.js';
-import { WsOperation } from '../types/websockets/requests.js';
-import { WS_LOGGER_CATEGORY } from '../WebsocketClient.js';
-import { DefaultLogger } from './logger.js';
-import { isMessageEvent, MessageEventLike } from './requestUtils.js';
-import { checkWebCryptoAPISupported } from './webCryptoAPI.js';
-import {
-  safeTerminateWs,
-  WsTopicRequest,
-  WsTopicRequestOrStringTopic,
-} from './websocket/websocket-util.js';
-import { DEFERRED_PROMISE_REF, WsStore } from './websocket/WsStore.js';
-import {
-  WSConnectedResult,
-  WsConnectionStateEnum,
-} from './websocket/WsStore.types.js';
-⋮----
-interface WSClientEventMap<WsKey extends string> {
-  /** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
-  open: (evt: {
-    wsKey: WsKey;
-    event: any;
-    wsUrl: string;
-    ws: WebSocket;
-  }) => void /** Reconnecting a dropped connection */;
-  reconnect: (evt: { wsKey: WsKey; event: any }) => void;
-  /** Successfully reconnected a connection that dropped */
-  reconnected: (evt: {
-    wsKey: WsKey;
-    event: any;
-    wsUrl: string;
-    ws: WebSocket;
-  }) => void;
-  /** Connection closed */
-  close: (evt: { wsKey: WsKey; event: any }) => void;
-  /** Received reply to websocket command (e.g. after subscribing to topics) */
-  response: (response: any & { wsKey: WsKey }) => void;
-  /** Received data for topic */
-  update: (response: any & { wsKey: WsKey }) => void;
-  /** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
-  exception: (response: any & { wsKey: WsKey }) => void;
-  error: (response: any & { wsKey: WsKey }) => void;
-  /** Confirmation that a connection successfully authenticated */
-  authenticated: (event: { wsKey: WsKey; event: any }) => void;
-}
-⋮----
-/** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
-⋮----
-}) => void /** Reconnecting a dropped connection */;
-⋮----
-/** Successfully reconnected a connection that dropped */
-⋮----
-/** Connection closed */
-⋮----
-/** Received reply to websocket command (e.g. after subscribing to topics) */
-⋮----
-/** Received data for topic */
-⋮----
-/** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
-⋮----
-/** Confirmation that a connection successfully authenticated */
-⋮----
-export interface EmittableEvent<TEvent = any> {
-  eventType: 'response' | 'update' | 'exception' | 'authenticated';
-  event: TEvent;
-}
-⋮----
-// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
-export interface BaseWebsocketClient<TWSKey extends string> {
-  on<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    listener: WSClientEventMap<TWSKey>[U],
-  ): this;
-
-  emit<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
-  ): boolean;
-}
-⋮----
-on<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    listener: WSClientEventMap<TWSKey>[U],
-  ): this;
-⋮----
-emit<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
-  ): boolean;
-⋮----
-/**
- * Users can conveniently pass topics as strings or objects (object has topic name + optional params).
- *
- * This method normalises topics into objects (object has topic name + optional params).
- */
-function getNormalisedTopicRequests(
-  wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
-): WsTopicRequest<string>[]
-⋮----
-// passed as string, convert to object
-⋮----
-// already a normalised object, thanks to user
-⋮----
-/**
- * Base WebSocket abstraction layer. Handles connections, tracking each connection as a unique "WS Key"
- */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export abstract class BaseWebsocketClient<
-⋮----
-/**
-   * The WS connections supported by the client, each identified by a unique primary key
-   */
-⋮----
-/**
-   * State store to track a list of topics (topic requests) we are expected to be subscribed to if reconnected
-   */
-⋮----
-constructor(
-    options?: WSClientConfigurableOptions,
-    logger?: typeof DefaultLogger,
-  )
-⋮----
-// Some defaults:
-⋮----
-// Gate.io only has one connection (for both public & private). Auth works with every sub, not on connect, so this is turned off.
-⋮----
-// Gate.io requires auth to be added to every request, when subscribing to private topics. This is handled automatically.
-⋮----
-// Automatically re-auth WS API, if we were auth'd before and get reconnected
-⋮----
-// Check Web Crypto API support when credentials are provided and no custom sign function is used
-⋮----
-protected abstract isAuthOnConnectWsKey(wsKey: TWSKey): boolean;
-⋮----
-protected abstract sendPingEvent(wsKey: TWSKey, ws: WebSocket): void;
-⋮----
-protected abstract sendPongEvent(wsKey: TWSKey, ws: WebSocket): void;
-⋮----
-protected abstract isWsPing(data: any): boolean;
-⋮----
-protected abstract isWsPong(data: any): boolean;
-⋮----
-protected abstract getWsAuthRequestEvent(wsKey: TWSKey): Promise<object>;
-⋮----
-protected abstract isPrivateTopicRequest(
-    request: WsTopicRequest<string>,
-    wsKey: TWSKey,
-  ): boolean;
-⋮----
-protected abstract getPrivateWSKeys(): TWSKey[];
-⋮----
-protected abstract getWsUrl(wsKey: TWSKey): string | Promise<string>;
-⋮----
-protected abstract getMaxTopicsPerSubscribeEvent(
-    wsKey: TWSKey,
-  ): number | null;
-⋮----
-/**
-   * Returns a list of string events that can be individually sent upstream to complete subscribing/unsubscribing/etc to these topics
-   */
-protected abstract getWsOperationEventsForTopics(
-    topics: WsTopicRequest<string>[],
-    wsKey: TWSKey,
-    operation: WsOperation,
-  ): Promise<string[]>;
-⋮----
-/**
-   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
-   */
-protected abstract resolveEmittableEvents(
-    wsKey: TWSKey,
-    event: MessageEventLike,
-  ): EmittableEvent[];
-⋮----
-/**
-   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
-   */
-protected abstract connectAll(): Promise<WSConnectedResult | undefined>[];
-⋮----
-protected isPrivateWsKey(wsKey: TWSKey): boolean
-⋮----
-/** Returns auto-incrementing request ID, used to track promise references for async requests */
-protected getNewRequestId(): string
-⋮----
-protected abstract sendWSAPIRequest(
-    wsKey: TWSKey,
-    channel: string,
-    params?: any,
-  ): Promise<unknown>;
-⋮----
-protected abstract sendWSAPIRequest(
-    wsKey: TWSKey,
-    channel: string,
-    params: any,
-  ): Promise<unknown>;
-⋮----
-public getTimeOffsetMs()
-⋮----
-// TODO: not implemented
-public setTimeOffsetMs(newOffset: number)
-⋮----
-/**
-   * Don't call directly! Use subscribe() instead!
-   *
-   * Subscribe to one or more topics on a WS connection (identified by WS Key).
-   *
-   * - Topics are automatically cached
-   * - Connections are automatically opened, if not yet connected
-   * - Authentication is automatically handled
-   * - Topics are automatically resubscribed to, if something happens to the connection, unless you call unsubsribeTopicsForWsKey(topics, key).
-   *
-   * @param wsRequests array of topics to subscribe to
-   * @param wsKey ws key referring to the ws connection these topics should be subscribed on
-   */
-protected subscribeTopicsForWsKey(
-    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
-    wsKey: TWSKey,
-  )
-⋮----
-// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
-⋮----
-// start connection process if it hasn't yet begun. Topics are automatically subscribed to on-connect
-⋮----
-// Subscribe should happen automatically once connected, nothing to do here after topics are added to wsStore.
-⋮----
-/**
-       * Are we in the process of connection? Nothing to send yet.
-       */
-⋮----
-// We're connected. Check if auth is needed and if already authenticated
-⋮----
-/**
-       * If not authenticated yet and auth is required, don't request topics yet.
-       *
-       * Auth should already automatically be in progress, so no action needed from here. Topics will automatically subscribe post-auth success.
-       */
-⋮----
-// Finally, request subscription to topics if the connection is healthy and ready
-⋮----
-protected unsubscribeTopicsForWsKey(
-    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
-    wsKey: TWSKey,
-  )
-⋮----
-// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
-⋮----
-// If not connected, don't need to do anything.
-// Removing the topic from the store is enough to stop it from being resubscribed to on reconnect.
-⋮----
-// We're connected. Check if auth is needed and if already authenticated
-⋮----
-/**
-       * If not authenticated yet and auth is required, don't need to do anything.
-       * We don't subscribe to topics until auth is complete anyway.
-       */
-⋮----
-// Finally, request subscription to topics if the connection is healthy and ready
-⋮----
-/**
-   * Splits topic requests into two groups, public & private topic requests
-   */
-private sortTopicRequestsIntoPublicPrivate(
-    wsTopicRequests: WsTopicRequest<string>[],
-    wsKey: TWSKey,
-  ): {
-    publicReqs: WsTopicRequest<string>[];
-    privateReqs: WsTopicRequest<string>[];
-  }
-⋮----
-/** Get the WsStore that tracks websockets & topics */
-public getWsStore(): WsStore<TWSKey, WsTopicRequest<string>>
-⋮----
-public close(wsKey: TWSKey, force?: boolean)
-⋮----
-public closeAll(force?: boolean)
-⋮----
-public isConnected(wsKey: TWSKey): boolean
-⋮----
-/**
-   * Request connection to a specific websocket, instead of waiting for automatic connection.
-   */
-protected async connect(
-    wsKey: TWSKey,
-  ): Promise<WSConnectedResult | undefined>
-⋮----
-const isCurrent = () =>
-⋮----
-const failed = (cause: unknown) =>
-const open = (url: string) =>
-⋮----
-private connectToWsUrl(
-    url: string,
-    wsKey: TWSKey,
-    isCurrent: () => boolean,
-    attempt: { cancelled: boolean },
-  ): WebSocket
-⋮----
-private rejectConnectionPromises(wsKey: TWSKey, error: Error): void
-⋮----
-protected rejectAuthentication(wsKey: TWSKey, response: unknown): void
-⋮----
-private parseWsError(context: string, error: any, wsKey: TWSKey)
-⋮----
-/** Get a signature, build the auth request and send it */
-private async sendAuthRequest(wsKey: TWSKey): Promise<unknown>
-⋮----
-private reconnectWithDelay(wsKey: TWSKey, connectionDelayMs: number)
-⋮----
-private ping(wsKey: TWSKey)
-⋮----
-private clearTimers(wsKey: TWSKey)
-⋮----
-// Send a ping at intervals
-private clearPingTimer(wsKey: TWSKey)
-⋮----
-// Expect a pong within a time limit
-private clearPongTimer(wsKey: TWSKey)
-⋮----
-// this.logger.trace(`Cleared pong timeout for "${wsKey}"`);
-⋮----
-// this.logger.trace(`No active pong timer for "${wsKey}"`);
-⋮----
-/**
-   * Simply builds and sends subscribe events for a list of topics for a ws key
-   *
-   * @private Use the `subscribe(topics)` or `subscribeTopicsForWsKey(topics, wsKey)` method to subscribe to topics. Send WS message to subscribe to topics.
-   */
-private async requestSubscribeTopics(
-    wsKey: TWSKey,
-    topics: WsTopicRequest<string>[],
-  )
-⋮----
-// Automatically splits requests into smaller batches, if needed
-⋮----
-`Subscribing to ${topics.length} "${wsKey}" topics in ${subscribeWsMessages.length} batches.`, // Events: "${JSON.stringify(topics)}"
-⋮----
-// console.log(`batches: `, JSON.stringify(subscribeWsMessages, null, 2));
-⋮----
-// this.logger.trace(`Sending batch via message: "${wsMessage}"`);
-⋮----
-/**
-   * Simply builds and sends unsubscribe events for a list of topics for a ws key
-   *
-   * @private Use the `unsubscribe(topics)` method to unsubscribe from topics. Send WS message to unsubscribe from topics.
-   */
-private async requestUnsubscribeTopics(
-    wsKey: TWSKey,
-    wsTopicRequests: WsTopicRequest<string>[],
-  )
-⋮----
-/**
-   * Try sending a string event on a WS connection (identified by the WS Key)
-   */
-public tryWsSend(
-    wsKey: TWSKey,
-    wsMessage: string,
-    throwExceptions?: boolean,
-  )
-⋮----
-private async onWsOpen(
-    event: any,
-    wsKey: TWSKey,
-    url: string,
-    ws: WebSocket,
-  )
-⋮----
-// An open listener can close this connection or start a replacement.
-⋮----
-// Resolve & cleanup deferred "connection attempt in progress" promise
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-// Remove before resolving, in case there's more requests queued
-⋮----
-// Some websockets require an auth packet to be sent after opening the connection
-⋮----
-// Reconnect to topics known before it connected
-⋮----
-// Request sub to public topics, if any
-⋮----
-// Request sub to private topics, if auth on connect isn't needed
-⋮----
-// If enabled, automatically reauth WS API if reconnected
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-/**
-   * Handle subscription to private topics _after_ authentication successfully completes asynchronously.
-   *
-   * Only used for exchanges that require auth before sending private topic subscription requests
-   */
-private onWsAuthenticated(
-    wsKey: TWSKey,
-    event: { isWSAPI?: boolean; WSAPIAuthChannel?: string },
-  )
-⋮----
-// Resolve & cleanup deferred "auth attempt in progress" promise
-⋮----
-// Remove before continuing, in case there's more requests queued
-⋮----
-private onWsMessage(event: unknown, wsKey: TWSKey, ws: WebSocket)
-⋮----
-// any message can clear the pong timer - wouldn't get a message if the ws wasn't working
-⋮----
-// console.log(`raw event: `, { data, dataType, emittableEvents });
-⋮----
-private onWsClose(event: unknown, wsKey: TWSKey)
-⋮----
-// unintentional close, attempt recovery
-⋮----
-// clean up any pending promises for this connection
-⋮----
-// intentional close - clean up
-// clean up any pending promises for this connection
-⋮----
-// clean up any pending promises for this connection
-⋮----
-// This was an intentional close, delete all state for this connection, as if it never existed:
-⋮----
-private getWs(wsKey: TWSKey)
-⋮----
-private setWsState(wsKey: TWSKey, state: WsConnectionStateEnum)
-⋮----
-/**
-   * Promise-driven method to assert that a ws has successfully connected (will await until connection is open)
-   */
-protected async assertIsConnected(wsKey: TWSKey): Promise<unknown>
-⋮----
-// Already in progress? Await shared promise and retry
-⋮----
-// Start connection, it should automatically store/return a promise.
-⋮----
-/**
-   * Promise-driven method to assert that a ws has been successfully authenticated (will await until auth is confirmed)
-   */
-public async assertIsAuthenticated(wsKey: TWSKey): Promise<unknown>
-⋮----
-// Already in progress? Await shared promise and retry
-⋮----
-// this.logger.trace('assertIsAuthenticated(): ok');
-⋮----
-// Start authentication, it should automatically store/return a promise.
-
-================
 File: src/lib/multipartUtil.ts
 ================
 /** File payload for Gate multipart/form-data OTC endpoints */
@@ -5610,178 +5330,6 @@ export interface MarginUNIMaxBorrowable {
   currency: string;
   currency_pair: string;
   borrowable: string;
-}
-
-================
-File: src/types/response/multicollateralLoan.ts
-================
-/**==========================================================================================================================
- * MULTI COLLATERAL LOAN
- * ==========================================================================================================================
- */
-⋮----
-export interface MultiLoanOrder {
-  order_id: string;
-  order_type: string;
-  fixed_type: string;
-  fixed_rate: string;
-  expire_time: number;
-  auto_renew: boolean;
-  auto_repay: boolean;
-  current_ltv: string;
-  status: string;
-  borrow_time: number;
-  total_left_repay_usdt: string;
-  total_left_collateral_usdt: string;
-  borrow_currencies: {
-    currency: string;
-    index_price: string;
-    left_repay_principal: string;
-    left_repay_interest: string;
-    left_repay_usdt: string;
-  }[];
-  collateral_currencies: {
-    currency: string;
-    index_price: string;
-    left_collateral: string;
-    left_collateral_usdt: string;
-  }[];
-}
-⋮----
-export interface RepayMultiLoanResp {
-  order_id: number;
-  repaid_currencies: {
-    succeeded: boolean;
-    label?: string;
-    message?: string;
-    currency: string;
-    repaid_principal: string;
-    repaid_interest: string;
-  }[];
-}
-⋮----
-export interface MultiLoanRepayRecord {
-  order_id: number;
-  record_id: number;
-  init_ltv: string;
-  before_ltv: string;
-  after_ltv: string;
-  borrow_time: number;
-  repay_time: number;
-  borrow_currencies: {
-    currency: string;
-    index_price: string;
-    before_amount: string;
-    before_amount_usdt: string;
-    after_amount: string;
-    after_amount_usdt: string;
-  }[];
-  collateral_currencies: {
-    currency: string;
-    index_price: string;
-    before_amount: string;
-    before_amount_usdt: string;
-    after_amount: string;
-    after_amount_usdt: string;
-  }[];
-  repaid_currencies: {
-    currency: string;
-    index_price: string;
-    repaid_amount: string;
-    repaid_principal: string;
-    repaid_interest: string;
-    repaid_amount_usdt: string;
-  }[];
-  total_interest_list: {
-    currency: string;
-    index_price: string;
-    amount: string;
-    amount_usdt: string;
-  }[];
-  left_repay_interest_list: {
-    currency: string;
-    index_price: string;
-    before_amount: string;
-    before_amount_usdt: string;
-    after_amount: string;
-    after_amount_usdt: string;
-  }[];
-}
-⋮----
-export interface UpdateMultiLoanResp {
-  order_id: number;
-  collateral_currencies: {
-    succeeded: boolean;
-    label?: string;
-    message?: string;
-    currency: string;
-    amount: string;
-  }[];
-}
-⋮----
-export interface MultiLoanAdjustmentRecord {
-  order_id: number;
-  record_id: number;
-  before_ltv: string;
-  after_ltv: string;
-  operate_time: number;
-  borrow_currencies: {
-    currency: string;
-    index_price: string;
-    before_amount: string;
-    before_amount_usdt: string;
-    after_amount: string;
-    after_amount_usdt: string;
-  }[];
-  collateral_currencies: {
-    currency: string;
-    index_price: string;
-    before_amount: string;
-    before_amount_usdt: string;
-    after_amount: string;
-    after_amount_usdt: string;
-  }[];
-}
-⋮----
-export interface MultiLoanCurrencyQuota {
-  currency: string;
-  index_price: string;
-  min_quota: string;
-  left_quota: string;
-  left_quote_usdt: string;
-  /** Remaining borrow/collateral limit for fixed-term currency */
-  left_quota_fixed?: string;
-  /** Remaining currency limit for fixed-term converted to USDT */
-  left_quote_usdt_fixed?: string;
-}
-⋮----
-/** Remaining borrow/collateral limit for fixed-term currency */
-⋮----
-/** Remaining currency limit for fixed-term converted to USDT */
-⋮----
-export interface MultiLoanSupportedCurrencies {
-  loan_currencies: {
-    currency: string;
-    price: string;
-  }[];
-  collateral_currencies: {
-    currency: string;
-    index_price: string;
-    discount: string;
-  }[];
-}
-⋮----
-export interface MultiLoanRatio {
-  init_ltv: string;
-  alert_ltv: string;
-  liquidate_ltv: string;
-}
-⋮----
-export interface MultiLoanFixedRate {
-  currency: string;
-  rate_7d: string;
-  rate_30d: string;
-  update_time: number;
 }
 
 ================
@@ -6581,6 +6129,441 @@ import { RestClient } from '../../../src/index.js';
 async function submitOTCBankPersonalSupplementExample()
 
 ================
+File: src/types/request/p2pMerchant.ts
+================
+/** P2P Merchant API request types */
+⋮----
+export interface P2PMerchantGetCounterpartyUserInfoReq {
+  biz_uid: string;
+}
+⋮----
+export interface P2PMerchantGetMyselfPaymentReq {
+  fiat?: string;
+}
+⋮----
+export interface P2PMerchantGetPendingTransactionListReq {
+  crypto_currency: string;
+  fiat_currency: string;
+  order_tab?: string;
+  select_type?: string;
+  status?: string;
+  txid?: number;
+  start_time?: number;
+  end_time?: number;
+}
+⋮----
+export interface P2PMerchantGetCompletedTransactionListReq {
+  crypto_currency: string;
+  fiat_currency: string;
+  select_type?: string;
+  status?: string;
+  txid?: number;
+  start_time?: number;
+  end_time?: number;
+  query_dispute?: number;
+  page?: number;
+  per_page?: number;
+}
+⋮----
+export interface P2PMerchantGetTransactionDetailsReq {
+  txid: number;
+  channel?: string;
+}
+⋮----
+export interface P2PMerchantConfirmPaymentReq {
+  trade_id: string;
+  payment_method: string;
+}
+⋮----
+export interface P2PMerchantConfirmReceiptReq {
+  trade_id: string;
+}
+⋮----
+export interface P2PMerchantCancelTransactionReq {
+  trade_id: string;
+  reason_id?: string;
+  reason_memo?: string;
+}
+⋮----
+export interface P2PMerchantPlaceBizPushOrderReq {
+  currencyType: string;
+  exchangeType: string;
+  type: string;
+  unitPrice: string;
+  number: string;
+  payType: string;
+  minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+  maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+  pay_type_json?: string;
+  rateFixed?: string;
+  oid?: string;
+  tierLimit?: string;
+  verifiedLimit?: string;
+  regTimeLimit?: string;
+  advertisersLimit?: string;
+  hide_payment?: string;
+  expire_min?: string;
+  trade_tips?: string;
+  auto_reply?: string;
+  min_completed_limit?: string;
+  max_completed_limit?: string;
+  completed_rate_limit?: string;
+  user_country_limit?: string;
+  user_order_limit?: string;
+  rateReferenceId?: string;
+  rateOffset?: string;
+  float_trend?: string;
+  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
+  fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
+  fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
+  polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
+}
+⋮----
+minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+⋮----
+limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
+fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
+fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
+polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
+⋮----
+/** POST /p2p/merchant/account/set_merchant_work_hours — v4.106.96 */
+export interface P2PMerchantSetMerchantWorkHoursReq {
+  work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
+  cycle_type?: string;
+  day_of_week?: string;
+  time_zone?: string; // UTC offset -12 to +14
+  start_time?: string;
+  end_time?: string;
+}
+⋮----
+work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
+⋮----
+time_zone?: string; // UTC offset -12 to +14
+⋮----
+export interface P2PMerchantAdsUpdateStatusReq {
+  adv_no: number;
+  adv_status: 1 | 3 | 4;
+  /** Optional query param */
+  trade_type?: string;
+}
+⋮----
+/** Optional query param */
+⋮----
+export interface P2PMerchantAdsDetailReq {
+  adv_no: string;
+}
+⋮----
+export interface P2PMerchantMyAdsListReq {
+  asset?: string;
+  fiat_unit?: string;
+  trade_type?: string;
+}
+⋮----
+export interface P2PMerchantGetAdsListReq {
+  asset: string;
+  fiat_unit: string;
+  trade_type: string;
+}
+⋮----
+export interface P2PMerchantGetChatsListReq {
+  txid: number;
+  lastreceived?: number;
+  firstreceived?: number;
+}
+⋮----
+export interface P2PMerchantSendChatMessageReq {
+  txid: number;
+  message: string;
+  /** 0=Text, 1=File (video or image). Default 0 */
+  type?: 0 | 1;
+}
+⋮----
+/** 0=Text, 1=File (video or image). Default 0 */
+⋮----
+export interface P2PMerchantUploadChatFileReq {
+  image_content_type: string;
+  base64_img: string;
+}
+⋮----
+export interface P2PMerchantPreUploadChatFileReq {
+  content_type:
+    | 'image/jpeg'
+    | 'image/jpg'
+    | 'image/png'
+    | 'image/webp'
+    | 'video/mp4';
+}
+
+================
+File: src/types/response/p2pMerchant.ts
+================
+/** P2P Merchant API response types */
+⋮----
+export interface P2PMerchantApiResp<T> {
+  timestamp: number;
+  method: string;
+  code: number;
+  message: string;
+  data: T;
+  version: string;
+}
+⋮----
+export interface P2PMerchantPreUploadChatFileData {
+  /** Direct upload URL; credentials expire after 45 minutes */
+  url?: string;
+  /** Submit all signed form fields unchanged, with the file field last */
+  fields?: Record<string, string>;
+  /** After a successful upload, send this as message with type=1 */
+  file_key?: string;
+}
+⋮----
+/** Direct upload URL; credentials expire after 45 minutes */
+⋮----
+/** Submit all signed form fields unchanged, with the file field last */
+⋮----
+/** After a successful upload, send this as message with type=1 */
+⋮----
+export interface P2PMerchantUserInfo {
+  is_self?: boolean;
+  user_timest?: string;
+  counterparties_num?: number;
+  email_verified?: string;
+  verified?: string;
+  has_phone?: string;
+  user_name?: string;
+  user_note?: string;
+  complete_transactions?: string;
+  paid_transactions?: string;
+  accepted_transactions?: string;
+  transactions_used_time?: string;
+  cancelled_used_time_month?: string;
+  complete_transactions_month?: string;
+  complete_rate_month?: number;
+  orders_buy_rate_month?: number;
+  is_black?: number;
+  is_follow?: number;
+  have_traded?: number;
+  biz_uid?: string;
+  blue_vip?: number;
+  work_status?: number;
+  registration_days?: number;
+  first_trade_days?: number;
+  need_replenish?: number;
+  merchant_info?: { type?: string; market?: string };
+  online_status?: number;
+  work_hours?: Record<string, unknown> | null;
+  transactions_month?: number;
+  transactions_all?: number;
+  trade_versatile?: boolean;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantCounterpartyUserInfo {
+  user_timest?: string;
+  email_verified?: string;
+  verified?: string;
+  has_phone?: string;
+  user_name?: string;
+  user_note?: string;
+  complete_transactions?: string;
+  paid_transactions?: string;
+  accepted_transactions?: string;
+  transactions_used_time?: string;
+  cancelled_used_time_month?: string;
+  complete_transactions_month?: string;
+  complete_rate_month?: number;
+  is_follow?: number;
+  have_traded?: number;
+  biz_uid?: string;
+  registration_days?: number;
+  first_trade_days?: number;
+  trade_versatile?: boolean;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantPaymentMethod {
+  pay_type: string;
+  pay_name: string;
+  ids: number[];
+  list: Record<string, unknown>[];
+}
+⋮----
+export interface P2PMerchantTransactionListItem {
+  type_buy?: number;
+  timest?: string;
+  timest_expire?: string;
+  type?: string;
+  trade_type?: string;
+  timestamp?: number;
+  rate?: string;
+  amount?: string;
+  total?: string;
+  txid?: number;
+  status?: string;
+  order_status?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantTransactionListData {
+  list: P2PMerchantTransactionListItem[];
+  trans_time?: { od_time?: number }[];
+  count: number;
+  exported_num: number;
+}
+⋮----
+export interface P2PMerchantTransactionDetails {
+  is_sell?: number;
+  txid?: number;
+  orderid?: number;
+  timest?: number;
+  last_pay_time?: number;
+  remain_pay_time?: number;
+  currencyType?: string;
+  want_type?: string;
+  rate?: string;
+  amount?: string;
+  total?: string;
+  status?: string;
+  state?: string;
+  its_uid?: string;
+  its_nickname?: string;
+  its_realname?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantAdsDetail {
+  rate?: string;
+  type?: string;
+  amount?: string;
+  min_amount?: string;
+  max_amount?: string;
+  fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
+  fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
+  minFiatAmount?: string; // v4.106.102
+  maxFiatAmount?: string; // v4.106.102
+  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
+  limitBasisText?: string; // v4.106.102
+  polymarket_limit?: string; // v4.106.102
+  total?: string;
+  orderid?: number;
+  timestamp?: number;
+  currencyType?: string;
+  want_type?: string;
+  status?: string;
+  [key: string]: unknown;
+}
+⋮----
+fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
+fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
+minFiatAmount?: string; // v4.106.102
+maxFiatAmount?: string; // v4.106.102
+limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
+limitBasisText?: string; // v4.106.102
+polymarket_limit?: string; // v4.106.102
+⋮----
+export interface P2PMerchantMyAdsListItem {
+  type?: string;
+  rate?: string;
+  amount?: string;
+  total?: string;
+  id?: string;
+  status?: string;
+  currencyType?: string;
+  want_type?: string;
+  fiat_min_amount?: string; // v4.106.102
+  fiat_max_amount?: string; // v4.106.102
+  limit_basis?: string; // v4.106.103
+  limit_basis_text?: string; // v4.106.103
+  [key: string]: unknown;
+}
+⋮----
+fiat_min_amount?: string; // v4.106.102
+fiat_max_amount?: string; // v4.106.102
+limit_basis?: string; // v4.106.103
+limit_basis_text?: string; // v4.106.103
+⋮----
+export interface P2PMerchantMyAdsListData {
+  lists: P2PMerchantMyAdsListItem[];
+}
+⋮----
+export interface P2PMerchantAdsListItem {
+  index?: number;
+  asset?: string;
+  fiat_unit?: string;
+  adv_no?: number;
+  price?: string;
+  max_single_trans_amount?: string;
+  min_single_trans_amount?: string;
+  nick_name?: string;
+  surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
+  trade_methods?: string[]; // v4.106.103: Supported payment methods list
+  fiat_min_amount?: string; // v4.106.103
+  fiat_max_amount?: string; // v4.106.103
+  limit_basis?: string; // v4.106.103
+  limit_basis_text?: string; // v4.106.103
+}
+⋮----
+surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
+trade_methods?: string[]; // v4.106.103: Supported payment methods list
+fiat_min_amount?: string; // v4.106.103
+fiat_max_amount?: string; // v4.106.103
+limit_basis?: string; // v4.106.103
+limit_basis_text?: string; // v4.106.103
+⋮----
+export interface P2PMerchantChatMessage {
+  is_sell?: number;
+  msg_type?: number;
+  msg?: string;
+  username?: string;
+  uid?: string;
+  timest?: number;
+  type?: number;
+  pic?: string;
+  file_key?: string;
+  file_type?: string;
+  width?: string;
+  height?: string;
+  msg_obj?: Record<string, unknown>;
+  risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
+  toast_msg?: string; // v4.106.96
+  [key: string]: unknown;
+}
+⋮----
+risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
+toast_msg?: string; // v4.106.96
+⋮----
+/** v4.106.96: Risk control response when place_biz_push_order hits off-platform diversion check */
+export interface P2PMerchantPlaceOrderRiskData {
+  risk_code?: string;
+  risk_event?: {
+    type?: string;
+    title?: string;
+    msg?: string;
+    action?: string;
+    content_risk_type?: string;
+    trade_tips?: string;
+    auto_reply?: string;
+  };
+}
+⋮----
+/** v4.106.96: send_chat_message risk fields in data */
+export interface P2PMerchantSendChatMessageData {
+  risk_type?: number;
+  toast_msg?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantChatsListData {
+  messages: P2PMerchantChatMessage[];
+  has_history?: boolean;
+  txid?: number;
+  SRVTM?: number;
+  order_status?: string;
+  memo?: string;
+}
+
+================
 File: src/types/websockets/client.ts
 ================
 import type { ClientRequestArgs } from 'http';
@@ -7017,6 +7000,476 @@ console.error('Error in execution: ', e); // Log any errors that occur
 // Execute the function to submit a futures order
 
 ================
+File: src/lib/BaseWSClient.ts
+================
+import EventEmitter from 'events';
+import WebSocket from 'isomorphic-ws';
+⋮----
+import {
+  WebsocketClientOptions,
+  WSClientConfigurableOptions,
+} from '../types/websockets/client.js';
+import { WsOperation } from '../types/websockets/requests.js';
+import { WS_LOGGER_CATEGORY } from '../WebsocketClient.js';
+import { DefaultLogger } from './logger.js';
+import { isMessageEvent, MessageEventLike } from './requestUtils.js';
+import { checkWebCryptoAPISupported } from './webCryptoAPI.js';
+import {
+  safeTerminateWs,
+  WsTopicRequest,
+  WsTopicRequestOrStringTopic,
+} from './websocket/websocket-util.js';
+import { DEFERRED_PROMISE_REF, WsStore } from './websocket/WsStore.js';
+import {
+  WSConnectedResult,
+  WsConnectionStateEnum,
+} from './websocket/WsStore.types.js';
+⋮----
+interface WSClientEventMap<WsKey extends string> {
+  /** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
+  open: (evt: {
+    wsKey: WsKey;
+    event: any;
+    wsUrl: string;
+    ws: WebSocket;
+  }) => void /** Reconnecting a dropped connection */;
+  reconnect: (evt: { wsKey: WsKey; event: any }) => void;
+  /** Successfully reconnected a connection that dropped */
+  reconnected: (evt: {
+    wsKey: WsKey;
+    event: any;
+    wsUrl: string;
+    ws: WebSocket;
+  }) => void;
+  /** Connection closed */
+  close: (evt: { wsKey: WsKey; event: any }) => void;
+  /** Received reply to websocket command (e.g. after subscribing to topics) */
+  response: (response: any & { wsKey: WsKey }) => void;
+  /** Received data for topic */
+  update: (response: any & { wsKey: WsKey }) => void;
+  /** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
+  exception: (response: any & { wsKey: WsKey }) => void;
+  error: (response: any & { wsKey: WsKey }) => void;
+  /** Confirmation that a connection successfully authenticated */
+  authenticated: (event: { wsKey: WsKey; event: any }) => void;
+}
+⋮----
+/** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
+⋮----
+}) => void /** Reconnecting a dropped connection */;
+⋮----
+/** Successfully reconnected a connection that dropped */
+⋮----
+/** Connection closed */
+⋮----
+/** Received reply to websocket command (e.g. after subscribing to topics) */
+⋮----
+/** Received data for topic */
+⋮----
+/** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
+⋮----
+/** Confirmation that a connection successfully authenticated */
+⋮----
+interface WSConnectionAttempt {
+  cancelled: boolean;
+}
+⋮----
+export interface EmittableEvent<TEvent = any> {
+  eventType: 'response' | 'update' | 'exception' | 'authenticated';
+  event: TEvent;
+}
+⋮----
+// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
+export interface BaseWebsocketClient<TWSKey extends string> {
+  on<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    listener: WSClientEventMap<TWSKey>[U],
+  ): this;
+
+  emit<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
+  ): boolean;
+}
+⋮----
+on<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    listener: WSClientEventMap<TWSKey>[U],
+  ): this;
+⋮----
+emit<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
+  ): boolean;
+⋮----
+/**
+ * Users can conveniently pass topics as strings or objects (object has topic name + optional params).
+ *
+ * This method normalises topics into objects (object has topic name + optional params).
+ */
+function getNormalisedTopicRequests(
+  wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
+): WsTopicRequest<string>[]
+⋮----
+// passed as string, convert to object
+⋮----
+// already a normalised object, thanks to user
+⋮----
+/**
+ * Base WebSocket abstraction layer. Handles connections, tracking each connection as a unique "WS Key"
+ */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export abstract class BaseWebsocketClient<
+⋮----
+/**
+   * The WS connections supported by the client, each identified by a unique primary key
+   */
+⋮----
+/**
+   * State store to track a list of topics (topic requests) we are expected to be subscribed to if reconnected
+   */
+⋮----
+constructor(
+    options?: WSClientConfigurableOptions,
+    logger?: typeof DefaultLogger,
+  )
+⋮----
+// Some defaults:
+⋮----
+// Gate.io only has one connection (for both public & private). Auth works with every sub, not on connect, so this is turned off.
+⋮----
+// Gate.io requires auth to be added to every request, when subscribing to private topics. This is handled automatically.
+⋮----
+// Automatically re-auth WS API, if we were auth'd before and get reconnected
+⋮----
+// Check Web Crypto API support when credentials are provided and no custom sign function is used
+⋮----
+protected abstract isAuthOnConnectWsKey(wsKey: TWSKey): boolean;
+⋮----
+protected abstract sendPingEvent(wsKey: TWSKey, ws: WebSocket): void;
+⋮----
+protected abstract sendPongEvent(wsKey: TWSKey, ws: WebSocket): void;
+⋮----
+protected abstract isWsPing(data: any): boolean;
+⋮----
+protected abstract isWsPong(data: any): boolean;
+⋮----
+protected abstract getWsAuthRequestEvent(wsKey: TWSKey): Promise<object>;
+⋮----
+protected abstract isPrivateTopicRequest(
+    request: WsTopicRequest<string>,
+    wsKey: TWSKey,
+  ): boolean;
+⋮----
+protected abstract getPrivateWSKeys(): TWSKey[];
+⋮----
+protected abstract getWsUrl(wsKey: TWSKey): string | Promise<string>;
+⋮----
+protected abstract getMaxTopicsPerSubscribeEvent(
+    wsKey: TWSKey,
+  ): number | null;
+⋮----
+/**
+   * Returns a list of string events that can be individually sent upstream to complete subscribing/unsubscribing/etc to these topics
+   */
+protected abstract getWsOperationEventsForTopics(
+    topics: WsTopicRequest<string>[],
+    wsKey: TWSKey,
+    operation: WsOperation,
+  ): Promise<string[]>;
+⋮----
+/**
+   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
+   */
+protected abstract resolveEmittableEvents(
+    wsKey: TWSKey,
+    event: MessageEventLike,
+  ): EmittableEvent[];
+⋮----
+/**
+   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
+   */
+protected abstract connectAll(): Promise<WSConnectedResult | undefined>[];
+⋮----
+protected isPrivateWsKey(wsKey: TWSKey): boolean
+⋮----
+/** Returns auto-incrementing request ID, used to track promise references for async requests */
+protected getNewRequestId(): string
+⋮----
+protected abstract sendWSAPIRequest(
+    wsKey: TWSKey,
+    channel: string,
+    params?: any,
+  ): Promise<unknown>;
+⋮----
+protected abstract sendWSAPIRequest(
+    wsKey: TWSKey,
+    channel: string,
+    params: any,
+  ): Promise<unknown>;
+⋮----
+public getTimeOffsetMs()
+⋮----
+// TODO: not implemented
+public setTimeOffsetMs(newOffset: number)
+⋮----
+/**
+   * Don't call directly! Use subscribe() instead!
+   *
+   * Subscribe to one or more topics on a WS connection (identified by WS Key).
+   *
+   * - Topics are automatically cached
+   * - Connections are automatically opened, if not yet connected
+   * - Authentication is automatically handled
+   * - Topics are automatically resubscribed to, if something happens to the connection, unless you call unsubsribeTopicsForWsKey(topics, key).
+   *
+   * @param wsRequests array of topics to subscribe to
+   * @param wsKey ws key referring to the ws connection these topics should be subscribed on
+   */
+protected subscribeTopicsForWsKey(
+    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
+    wsKey: TWSKey,
+  )
+⋮----
+// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
+⋮----
+// start connection process if it hasn't yet begun. Topics are automatically subscribed to on-connect
+⋮----
+// Subscribe should happen automatically once connected, nothing to do here after topics are added to wsStore.
+⋮----
+/**
+       * Are we in the process of connection? Nothing to send yet.
+       */
+⋮----
+// We're connected. Check if auth is needed and if already authenticated
+⋮----
+/**
+       * If not authenticated yet and auth is required, don't request topics yet.
+       *
+       * Auth should already automatically be in progress, so no action needed from here. Topics will automatically subscribe post-auth success.
+       */
+⋮----
+// Finally, request subscription to topics if the connection is healthy and ready
+⋮----
+protected unsubscribeTopicsForWsKey(
+    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
+    wsKey: TWSKey,
+  )
+⋮----
+// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
+⋮----
+// If not connected, don't need to do anything.
+// Removing the topic from the store is enough to stop it from being resubscribed to on reconnect.
+⋮----
+// We're connected. Check if auth is needed and if already authenticated
+⋮----
+/**
+       * If not authenticated yet and auth is required, don't need to do anything.
+       * We don't subscribe to topics until auth is complete anyway.
+       */
+⋮----
+// Finally, request subscription to topics if the connection is healthy and ready
+⋮----
+/**
+   * Splits topic requests into two groups, public & private topic requests
+   */
+private sortTopicRequestsIntoPublicPrivate(
+    wsTopicRequests: WsTopicRequest<string>[],
+    wsKey: TWSKey,
+  ): {
+    publicReqs: WsTopicRequest<string>[];
+    privateReqs: WsTopicRequest<string>[];
+  }
+⋮----
+/** Get the WsStore that tracks websockets & topics */
+public getWsStore(): WsStore<TWSKey, WsTopicRequest<string>>
+⋮----
+public close(wsKey: TWSKey, force?: boolean)
+⋮----
+public closeAll(force?: boolean)
+⋮----
+public isConnected(wsKey: TWSKey): boolean
+⋮----
+/**
+   * Request connection to a specific websocket, instead of waiting for automatic connection.
+   */
+protected async connect(
+    wsKey: TWSKey,
+  ): Promise<WSConnectedResult | undefined>
+⋮----
+private startConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: WSConnectionAttempt,
+  ): void
+⋮----
+private openConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: WSConnectionAttempt,
+    url: string,
+  ): void
+⋮----
+const isCurrent = () =>
+⋮----
+private failConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: WSConnectionAttempt,
+    cause: unknown,
+  ): void
+⋮----
+private connectToWsUrl(
+    url: string,
+    wsKey: TWSKey,
+    isCurrent: () => boolean,
+    attempt: WSConnectionAttempt,
+  ): WebSocket
+⋮----
+private rejectConnectionPromises(wsKey: TWSKey, error: Error): void
+⋮----
+protected rejectAuthentication(wsKey: TWSKey, response: unknown): void
+⋮----
+private parseWsError(context: string, error: any, wsKey: TWSKey)
+⋮----
+/** Get a signature, build the auth request and send it */
+private async sendAuthRequest(wsKey: TWSKey): Promise<unknown>
+⋮----
+private reconnectWithDelay(wsKey: TWSKey, connectionDelayMs: number)
+⋮----
+private ping(wsKey: TWSKey)
+⋮----
+private clearTimers(wsKey: TWSKey)
+⋮----
+// Send a ping at intervals
+private clearPingTimer(wsKey: TWSKey)
+⋮----
+// Expect a pong within a time limit
+private clearPongTimer(wsKey: TWSKey)
+⋮----
+// this.logger.trace(`Cleared pong timeout for "${wsKey}"`);
+⋮----
+// this.logger.trace(`No active pong timer for "${wsKey}"`);
+⋮----
+/**
+   * Simply builds and sends subscribe events for a list of topics for a ws key
+   *
+   * @private Use the `subscribe(topics)` or `subscribeTopicsForWsKey(topics, wsKey)` method to subscribe to topics. Send WS message to subscribe to topics.
+   */
+private async requestSubscribeTopics(
+    wsKey: TWSKey,
+    topics: WsTopicRequest<string>[],
+  )
+⋮----
+// Automatically splits requests into smaller batches, if needed
+⋮----
+`Subscribing to ${topics.length} "${wsKey}" topics in ${subscribeWsMessages.length} batches.`, // Events: "${JSON.stringify(topics)}"
+⋮----
+// console.log(`batches: `, JSON.stringify(subscribeWsMessages, null, 2));
+⋮----
+// this.logger.trace(`Sending batch via message: "${wsMessage}"`);
+⋮----
+/**
+   * Simply builds and sends unsubscribe events for a list of topics for a ws key
+   *
+   * @private Use the `unsubscribe(topics)` method to unsubscribe from topics. Send WS message to unsubscribe from topics.
+   */
+private async requestUnsubscribeTopics(
+    wsKey: TWSKey,
+    wsTopicRequests: WsTopicRequest<string>[],
+  )
+⋮----
+/**
+   * Try sending a string event on a WS connection (identified by the WS Key)
+   */
+public tryWsSend(
+    wsKey: TWSKey,
+    wsMessage: string,
+    throwExceptions?: boolean,
+  )
+⋮----
+private async onWsOpen(
+    event: any,
+    wsKey: TWSKey,
+    url: string,
+    ws: WebSocket,
+  )
+⋮----
+// An open listener can close this connection or start a replacement.
+⋮----
+// Resolve & cleanup deferred "connection attempt in progress" promise
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
+// Remove before resolving, in case there's more requests queued
+⋮----
+// Some websockets require an auth packet to be sent after opening the connection
+⋮----
+// Reconnect to topics known before it connected
+⋮----
+// Request sub to public topics, if any
+⋮----
+// Request sub to private topics, if auth on connect isn't needed
+⋮----
+// If enabled, automatically reauth WS API if reconnected
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
+/**
+   * Handle subscription to private topics _after_ authentication successfully completes asynchronously.
+   *
+   * Only used for exchanges that require auth before sending private topic subscription requests
+   */
+private onWsAuthenticated(
+    wsKey: TWSKey,
+    event: { isWSAPI?: boolean; WSAPIAuthChannel?: string },
+  )
+⋮----
+// Resolve & cleanup deferred "auth attempt in progress" promise
+⋮----
+// Remove before continuing, in case there's more requests queued
+⋮----
+private onWsMessage(event: unknown, wsKey: TWSKey, ws: WebSocket)
+⋮----
+// any message can clear the pong timer - wouldn't get a message if the ws wasn't working
+⋮----
+// console.log(`raw event: `, { data, dataType, emittableEvents });
+⋮----
+private onWsClose(event: unknown, wsKey: TWSKey)
+⋮----
+// unintentional close, attempt recovery
+⋮----
+// clean up any pending promises for this connection
+⋮----
+// intentional close - clean up
+// clean up any pending promises for this connection
+⋮----
+// clean up any pending promises for this connection
+⋮----
+// This was an intentional close, delete all state for this connection, as if it never existed:
+⋮----
+private getWs(wsKey: TWSKey)
+⋮----
+private setWsState(wsKey: TWSKey, state: WsConnectionStateEnum)
+⋮----
+/**
+   * Promise-driven method to assert that a ws has successfully connected (will await until connection is open)
+   */
+protected async assertIsConnected(wsKey: TWSKey): Promise<unknown>
+⋮----
+// Already in progress? Await shared promise and retry
+⋮----
+// Start connection, it should automatically store/return a promise.
+⋮----
+/**
+   * Promise-driven method to assert that a ws has been successfully authenticated (will await until auth is confirmed)
+   */
+public async assertIsAuthenticated(wsKey: TWSKey): Promise<unknown>
+⋮----
+// Already in progress? Await shared promise and retry
+⋮----
+// this.logger.trace('assertIsAuthenticated(): ok');
+⋮----
+// Start authentication, it should automatically store/return a promise.
+
+================
 File: src/types/request/autoinvest.ts
 ================
 /**==========================================================================================================================
@@ -7122,6 +7575,251 @@ export interface GetAutoInvestPlansReq {
 }
 ⋮----
 /** Plan status: e.g. History (history) or Active (active) */
+
+================
+File: src/types/request/earn.ts
+================
+/**==========================================================================================================================
+ * EARN
+ * ==========================================================================================================================
+ */
+⋮----
+/** GET /earn/dual/investment_plan */
+export interface GetDualInvestmentPlansReq {
+  plan_id?: number | string;
+  coin?: string;
+  type?: string;
+  quote_currency?: string;
+  /** `apy` | `short-period` | `multiple` */
+  sort?: string;
+  page?: number;
+  page_size?: number;
+}
+⋮----
+/** `apy` | `short-period` | `multiple` */
+⋮----
+/** GET /earn/dual/orders */
+export interface GetDualInvestmentOrdersReq {
+  from?: number;
+  to?: number;
+  type?: string;
+  status?: string;
+  coin?: string;
+  page?: number;
+  limit?: number;
+}
+⋮----
+/** GET /earn/dual/order-refund-preview */
+export interface GetDualOrderRefundPreviewReq {
+  order_id: string;
+}
+⋮----
+/** POST /earn/dual/order-refund */
+export interface SubmitDualOrderRefundParams {
+  order_id: string;
+  /** From order-refund-preview */
+  req_id: string;
+}
+⋮----
+/** From order-refund-preview */
+⋮----
+/** POST /earn/dual/modify-order-reinvest */
+export interface UpdateDualOrderReinvestParams {
+  order_id?: number;
+  /** 0 off, 1 on */
+  status?: number;
+  /** Effective duration in seconds; default 86400 */
+  effective_time_duration?: number;
+}
+⋮----
+/** 0 off, 1 on */
+⋮----
+/** Effective duration in seconds; default 86400 */
+⋮----
+/** GET /earn/dual/project-recommend */
+export interface GetDualProjectRecommendReq {
+  mode?: string;
+  coin?: string;
+  type?: string;
+  /** Comma-separated project IDs to exclude */
+  history_pids?: string;
+}
+⋮----
+/** Comma-separated project IDs to exclude */
+⋮----
+/** GET /earn/dual/stock/investment_plan (public) */
+export interface GetDualStockInvestmentPlansReq {
+  plan_id?: string;
+  coin?: string;
+  /** `call` sell high, `put` buy low */
+  type?: 'call' | 'put';
+  /** Settlement currency. Default USDT */
+  quote_currency?: string;
+  /** `apy` | `short-period` | `multiple` */
+  sort?: string;
+  page?: number;
+  /** Max 100 */
+  page_size?: number;
+}
+⋮----
+/** `call` sell high, `put` buy low */
+⋮----
+/** Settlement currency. Default USDT */
+⋮----
+/** `apy` | `short-period` | `multiple` */
+⋮----
+/** Max 100 */
+⋮----
+/** GET /earn/dual/stock/orders */
+export interface GetDualStockOrdersReq {
+  coin?: string;
+  /**
+   * HOLD current, REPAY historical, PROCESSING, SETTLEMENT_PROCESSING, ALL.
+   * Default ALL.
+   */
+  status?: string;
+  /** `call` sell high, `put` buy low */
+  type?: 'call' | 'put';
+  /** Unix seconds */
+  from?: number;
+  /** Unix seconds */
+  to?: number;
+  page?: number;
+  /** Max 100. Defaults to 100 when omitted */
+  page_size?: number;
+  limit?: number;
+}
+⋮----
+/**
+   * HOLD current, REPAY historical, PROCESSING, SETTLEMENT_PROCESSING, ALL.
+   * Default ALL.
+   */
+⋮----
+/** `call` sell high, `put` buy low */
+⋮----
+/** Unix seconds */
+⋮----
+/** Unix seconds */
+⋮----
+/** Max 100. Defaults to 100 when omitted */
+⋮----
+/** POST /earn/dual/stock/orders */
+export interface PlaceDualStockInvestmentOrderParams {
+  plan_id: string;
+  amount: string;
+  /**
+   * Custom id. Must start with `t-`, at most 28 bytes after that prefix,
+   * and only numbers, letters, underscore, hyphen, or dot.
+   */
+  text?: string;
+  /**
+   * 1 uses the spot account to fund a buy-low (put) subscription.
+   * Omit, or any value other than 1, leaves it unselected.
+   */
+  hit_spot?: 0 | 1;
+  /** 1 uses the stock account to fund a buy-low (put) subscription. */
+  hit_stock?: 0 | 1;
+  /** 1 uses the Simple Earn account to fund a buy-low (put) subscription. */
+  hit_simple?: 0 | 1;
+}
+⋮----
+/**
+   * Custom id. Must start with `t-`, at most 28 bytes after that prefix,
+   * and only numbers, letters, underscore, hyphen, or dot.
+   */
+⋮----
+/**
+   * 1 uses the spot account to fund a buy-low (put) subscription.
+   * Omit, or any value other than 1, leaves it unselected.
+   */
+⋮----
+/** 1 uses the stock account to fund a buy-low (put) subscription. */
+⋮----
+/** 1 uses the Simple Earn account to fund a buy-low (put) subscription. */
+⋮----
+/** Request params for POST /earn/dual/orders */
+export interface PlaceDualInvestmentOrderParams {
+  plan_id: string;
+  /** Subscription amount. Mutually exclusive with copies. */
+  amount: string;
+  /** Units. Mutually exclusive with amount. */
+  copies?: string;
+  /** Custom order info, must start with t- */
+  text?: string;
+}
+⋮----
+/** Subscription amount. Mutually exclusive with copies. */
+⋮----
+/** Units. Mutually exclusive with amount. */
+⋮----
+/** Custom order info, must start with t- */
+⋮----
+/**==========================================================================================================================
+ * EARN FIXED-TERM
+ * ==========================================================================================================================
+ */
+⋮----
+export interface GetEarnFixedTermProductsReq {
+  asset?: string;
+  type?: number; // 1 regular, 2 VIP
+  page: number;
+  limit: number;
+}
+⋮----
+type?: number; // 1 regular, 2 VIP
+⋮----
+export interface GetEarnFixedTermProductsByAssetReq {
+  /** Product type: "" or 1 regular, 2 VIP, 0 all */
+  type?: string;
+}
+⋮----
+/** Product type: "" or 1 regular, 2 VIP, 0 all */
+⋮----
+export interface CreateEarnFixedTermLendReq {
+  product_id: number;
+  amount: string;
+  year_rate?: string;
+  reinvest_status?: number; // 0 off, 1 on
+  redeem_account_type?: number; // 1 spot
+  financial_rate_id?: number; // interest boost coupon id, 0 = none
+  sub_business?: number;
+}
+⋮----
+reinvest_status?: number; // 0 off, 1 on
+redeem_account_type?: number; // 1 spot
+financial_rate_id?: number; // interest boost coupon id, 0 = none
+⋮----
+export interface GetEarnFixedTermLendsReq {
+  product_id?: number;
+  order_id?: number;
+  asset?: string;
+  order_type: '1' | '2'; // 1 current, 2 historical
+  page: number;
+  limit: number;
+  sub_business?: number;
+  business_filter?: string;
+}
+⋮----
+order_type: '1' | '2'; // 1 current, 2 historical
+⋮----
+export interface EarnFixedTermPreRedeemReq {
+  order_id: string;
+}
+⋮----
+export interface GetEarnFixedTermHistoryReq {
+  product_id?: number;
+  order_id?: string;
+  asset?: string;
+  type: '1' | '2' | '3' | '4'; // 1 subscribe, 2 redeem, 3 interest, 4 bonus
+  page: number;
+  limit: number;
+  start_at?: number;
+  end_at?: number;
+  sub_business?: number;
+  business_filter?: string;
+}
+⋮----
+type: '1' | '2' | '3' | '4'; // 1 subscribe, 2 redeem, 3 interest, 4 bonus
 
 ================
 File: src/types/request/otc.ts
@@ -7297,173 +7995,6 @@ export interface SubmitOTCBankEnterpriseSupplementReq {
 export interface CreateOTCUploadPreUploadReq {
   content_type: string;
   scene: 'general' | 'bank' | 'assessment' | 'credit';
-}
-
-================
-File: src/types/request/p2pMerchant.ts
-================
-/** P2P Merchant API request types */
-⋮----
-export interface P2PMerchantGetCounterpartyUserInfoReq {
-  biz_uid: string;
-}
-⋮----
-export interface P2PMerchantGetMyselfPaymentReq {
-  fiat?: string;
-}
-⋮----
-export interface P2PMerchantGetPendingTransactionListReq {
-  crypto_currency: string;
-  fiat_currency: string;
-  order_tab?: string;
-  select_type?: string;
-  status?: string;
-  txid?: number;
-  start_time?: number;
-  end_time?: number;
-}
-⋮----
-export interface P2PMerchantGetCompletedTransactionListReq {
-  crypto_currency: string;
-  fiat_currency: string;
-  select_type?: string;
-  status?: string;
-  txid?: number;
-  start_time?: number;
-  end_time?: number;
-  query_dispute?: number;
-  page?: number;
-  per_page?: number;
-}
-⋮----
-export interface P2PMerchantGetTransactionDetailsReq {
-  txid: number;
-  channel?: string;
-}
-⋮----
-export interface P2PMerchantConfirmPaymentReq {
-  trade_id: string;
-  payment_method: string;
-}
-⋮----
-export interface P2PMerchantConfirmReceiptReq {
-  trade_id: string;
-}
-⋮----
-export interface P2PMerchantCancelTransactionReq {
-  trade_id: string;
-  reason_id?: string;
-  reason_memo?: string;
-}
-⋮----
-export interface P2PMerchantPlaceBizPushOrderReq {
-  currencyType: string;
-  exchangeType: string;
-  type: string;
-  unitPrice: string;
-  number: string;
-  payType: string;
-  minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-  maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-  pay_type_json?: string;
-  rateFixed?: string;
-  oid?: string;
-  tierLimit?: string;
-  verifiedLimit?: string;
-  regTimeLimit?: string;
-  advertisersLimit?: string;
-  hide_payment?: string;
-  expire_min?: string;
-  trade_tips?: string;
-  auto_reply?: string;
-  min_completed_limit?: string;
-  max_completed_limit?: string;
-  completed_rate_limit?: string;
-  user_country_limit?: string;
-  user_order_limit?: string;
-  rateReferenceId?: string;
-  rateOffset?: string;
-  float_trend?: string;
-  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
-  fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
-  fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
-  polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
-}
-⋮----
-minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-⋮----
-limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
-fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
-fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
-polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
-⋮----
-/** POST /p2p/merchant/account/set_merchant_work_hours — v4.106.96 */
-export interface P2PMerchantSetMerchantWorkHoursReq {
-  work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
-  cycle_type?: string;
-  day_of_week?: string;
-  time_zone?: string; // UTC offset -12 to +14
-  start_time?: string;
-  end_time?: string;
-}
-⋮----
-work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
-⋮----
-time_zone?: string; // UTC offset -12 to +14
-⋮----
-export interface P2PMerchantAdsUpdateStatusReq {
-  adv_no: number;
-  adv_status: 1 | 3 | 4;
-  /** Optional query param */
-  trade_type?: string;
-}
-⋮----
-/** Optional query param */
-⋮----
-export interface P2PMerchantAdsDetailReq {
-  adv_no: string;
-}
-⋮----
-export interface P2PMerchantMyAdsListReq {
-  asset?: string;
-  fiat_unit?: string;
-  trade_type?: string;
-}
-⋮----
-export interface P2PMerchantGetAdsListReq {
-  asset: string;
-  fiat_unit: string;
-  trade_type: string;
-}
-⋮----
-export interface P2PMerchantGetChatsListReq {
-  txid: number;
-  lastreceived?: number;
-  firstreceived?: number;
-}
-⋮----
-export interface P2PMerchantSendChatMessageReq {
-  txid: number;
-  message: string;
-  /** 0=Text, 1=File (video or image). Default 0 */
-  type?: 0 | 1;
-}
-⋮----
-/** 0=Text, 1=File (video or image). Default 0 */
-⋮----
-export interface P2PMerchantUploadChatFileReq {
-  image_content_type: string;
-  base64_img: string;
-}
-⋮----
-export interface P2PMerchantPreUploadChatFileReq {
-  content_type:
-    | 'image/jpeg'
-    | 'image/jpg'
-    | 'image/png'
-    | 'image/webp'
-    | 'video/mp4';
 }
 
 ================
@@ -7726,274 +8257,6 @@ export interface SetUnifiedDeltaNeutralReq {
 /** POST /unified/leverage/user_setting — set leverage for all borrowed currencies */
 export interface SetUserLeverageReq {
   leverage?: string;
-}
-
-================
-File: src/types/response/p2pMerchant.ts
-================
-/** P2P Merchant API response types */
-⋮----
-export interface P2PMerchantApiResp<T> {
-  timestamp: number;
-  method: string;
-  code: number;
-  message: string;
-  data: T;
-  version: string;
-}
-⋮----
-export interface P2PMerchantPreUploadChatFileData {
-  /** Direct upload URL; credentials expire after 45 minutes */
-  url?: string;
-  /** Submit all signed form fields unchanged, with the file field last */
-  fields?: Record<string, string>;
-  /** After a successful upload, send this as message with type=1 */
-  file_key?: string;
-}
-⋮----
-/** Direct upload URL; credentials expire after 45 minutes */
-⋮----
-/** Submit all signed form fields unchanged, with the file field last */
-⋮----
-/** After a successful upload, send this as message with type=1 */
-⋮----
-export interface P2PMerchantUserInfo {
-  is_self?: boolean;
-  user_timest?: string;
-  counterparties_num?: number;
-  email_verified?: string;
-  verified?: string;
-  has_phone?: string;
-  user_name?: string;
-  user_note?: string;
-  complete_transactions?: string;
-  paid_transactions?: string;
-  accepted_transactions?: string;
-  transactions_used_time?: string;
-  cancelled_used_time_month?: string;
-  complete_transactions_month?: string;
-  complete_rate_month?: number;
-  orders_buy_rate_month?: number;
-  is_black?: number;
-  is_follow?: number;
-  have_traded?: number;
-  biz_uid?: string;
-  blue_vip?: number;
-  work_status?: number;
-  registration_days?: number;
-  first_trade_days?: number;
-  need_replenish?: number;
-  merchant_info?: { type?: string; market?: string };
-  online_status?: number;
-  work_hours?: Record<string, unknown> | null;
-  transactions_month?: number;
-  transactions_all?: number;
-  trade_versatile?: boolean;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantCounterpartyUserInfo {
-  user_timest?: string;
-  email_verified?: string;
-  verified?: string;
-  has_phone?: string;
-  user_name?: string;
-  user_note?: string;
-  complete_transactions?: string;
-  paid_transactions?: string;
-  accepted_transactions?: string;
-  transactions_used_time?: string;
-  cancelled_used_time_month?: string;
-  complete_transactions_month?: string;
-  complete_rate_month?: number;
-  is_follow?: number;
-  have_traded?: number;
-  biz_uid?: string;
-  registration_days?: number;
-  first_trade_days?: number;
-  trade_versatile?: boolean;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantPaymentMethod {
-  pay_type: string;
-  pay_name: string;
-  ids: number[];
-  list: Record<string, unknown>[];
-}
-⋮----
-export interface P2PMerchantTransactionListItem {
-  type_buy?: number;
-  timest?: string;
-  timest_expire?: string;
-  type?: string;
-  trade_type?: string;
-  timestamp?: number;
-  rate?: string;
-  amount?: string;
-  total?: string;
-  txid?: number;
-  status?: string;
-  order_status?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantTransactionListData {
-  list: P2PMerchantTransactionListItem[];
-  trans_time?: { od_time?: number }[];
-  count: number;
-  exported_num: number;
-}
-⋮----
-export interface P2PMerchantTransactionDetails {
-  is_sell?: number;
-  txid?: number;
-  orderid?: number;
-  timest?: number;
-  last_pay_time?: number;
-  remain_pay_time?: number;
-  currencyType?: string;
-  want_type?: string;
-  rate?: string;
-  amount?: string;
-  total?: string;
-  status?: string;
-  state?: string;
-  its_uid?: string;
-  its_nickname?: string;
-  its_realname?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantAdsDetail {
-  rate?: string;
-  type?: string;
-  amount?: string;
-  min_amount?: string;
-  max_amount?: string;
-  fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
-  fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
-  minFiatAmount?: string; // v4.106.102
-  maxFiatAmount?: string; // v4.106.102
-  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
-  limitBasisText?: string; // v4.106.102
-  polymarket_limit?: string; // v4.106.102
-  total?: string;
-  orderid?: number;
-  timestamp?: number;
-  currencyType?: string;
-  want_type?: string;
-  status?: string;
-  [key: string]: unknown;
-}
-⋮----
-fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
-fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
-minFiatAmount?: string; // v4.106.102
-maxFiatAmount?: string; // v4.106.102
-limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
-limitBasisText?: string; // v4.106.102
-polymarket_limit?: string; // v4.106.102
-⋮----
-export interface P2PMerchantMyAdsListItem {
-  type?: string;
-  rate?: string;
-  amount?: string;
-  total?: string;
-  id?: string;
-  status?: string;
-  currencyType?: string;
-  want_type?: string;
-  fiat_min_amount?: string; // v4.106.102
-  fiat_max_amount?: string; // v4.106.102
-  limit_basis?: string; // v4.106.103
-  limit_basis_text?: string; // v4.106.103
-  [key: string]: unknown;
-}
-⋮----
-fiat_min_amount?: string; // v4.106.102
-fiat_max_amount?: string; // v4.106.102
-limit_basis?: string; // v4.106.103
-limit_basis_text?: string; // v4.106.103
-⋮----
-export interface P2PMerchantMyAdsListData {
-  lists: P2PMerchantMyAdsListItem[];
-}
-⋮----
-export interface P2PMerchantAdsListItem {
-  index?: number;
-  asset?: string;
-  fiat_unit?: string;
-  adv_no?: number;
-  price?: string;
-  max_single_trans_amount?: string;
-  min_single_trans_amount?: string;
-  nick_name?: string;
-  surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
-  trade_methods?: string[]; // v4.106.103: Supported payment methods list
-  fiat_min_amount?: string; // v4.106.103
-  fiat_max_amount?: string; // v4.106.103
-  limit_basis?: string; // v4.106.103
-  limit_basis_text?: string; // v4.106.103
-}
-⋮----
-surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
-trade_methods?: string[]; // v4.106.103: Supported payment methods list
-fiat_min_amount?: string; // v4.106.103
-fiat_max_amount?: string; // v4.106.103
-limit_basis?: string; // v4.106.103
-limit_basis_text?: string; // v4.106.103
-⋮----
-export interface P2PMerchantChatMessage {
-  is_sell?: number;
-  msg_type?: number;
-  msg?: string;
-  username?: string;
-  uid?: string;
-  timest?: number;
-  type?: number;
-  pic?: string;
-  file_key?: string;
-  file_type?: string;
-  width?: string;
-  height?: string;
-  msg_obj?: Record<string, unknown>;
-  risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
-  toast_msg?: string; // v4.106.96
-  [key: string]: unknown;
-}
-⋮----
-risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
-toast_msg?: string; // v4.106.96
-⋮----
-/** v4.106.96: Risk control response when place_biz_push_order hits off-platform diversion check */
-export interface P2PMerchantPlaceOrderRiskData {
-  risk_code?: string;
-  risk_event?: {
-    type?: string;
-    title?: string;
-    msg?: string;
-    action?: string;
-    content_risk_type?: string;
-    trade_tips?: string;
-    auto_reply?: string;
-  };
-}
-⋮----
-/** v4.106.96: send_chat_message risk fields in data */
-export interface P2PMerchantSendChatMessageData {
-  risk_type?: number;
-  toast_msg?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantChatsListData {
-  messages: P2PMerchantChatMessage[];
-  has_history?: boolean;
-  txid?: number;
-  SRVTM?: number;
-  order_status?: string;
-  memo?: string;
 }
 
 ================
@@ -8329,249 +8592,104 @@ up_rate?: string; // v4.106.4: Maximum price increase percentage
 down_rate?: string; // v4.106.4: Maximum price decrease percentage
 
 ================
-File: src/types/request/earn.ts
+File: src/types/request/tradfi.ts
 ================
-/**==========================================================================================================================
- * EARN
- * ==========================================================================================================================
- */
+/** TradFi API request types */
 ⋮----
-/** GET /earn/dual/investment_plan */
-export interface GetDualInvestmentPlansReq {
-  plan_id?: number | string;
-  coin?: string;
-  type?: string;
-  quote_currency?: string;
-  /** `apy` | `short-period` | `multiple` */
-  sort?: string;
-  page?: number;
-  page_size?: number;
+export interface TradFiGetSymbolDetailParams {
+  symbols: string;
 }
 ⋮----
-/** `apy` | `short-period` | `multiple` */
-⋮----
-/** GET /earn/dual/orders */
-export interface GetDualInvestmentOrdersReq {
-  from?: number;
-  to?: number;
-  type?: string;
-  status?: string;
-  coin?: string;
-  page?: number;
+/**
+ * GET /tradfi/symbols/{symbol}/klines
+ *
+ * Docs: `begin_time` and `end_time` are Unix timestamps in seconds. `limit` max is 500
+ * (a larger limit is an error).
+ *
+ * Live on XAUUSD (19 Oct 2026): millisecond timestamps return an empty list.
+ * `limit` combined with `begin_time` and `end_time` returns INVALID_ARGUMENT
+ * ("Invalid parameter"). `begin_time` without `end_time` returns HTTP 400, label
+ * INTERNAL_SERVER_ERROR, message "Service is busy. Please try again later."
+ * Send `limit` alone, or `begin_time` and `end_time` together.
+ */
+export interface TradFiGetKlinesParams {
+  kline_type: '1m' | '15m' | '1h' | '4h' | '1d' | '7d' | '30d';
+  /** Unix seconds. Pair with end_time. Do not send together with limit. */
+  begin_time?: number;
+  /** Unix seconds. Required when begin_time is set. */
+  end_time?: number;
+  /** Max 500. Do not send together with begin_time and end_time. */
   limit?: number;
 }
 ⋮----
-/** GET /earn/dual/order-refund-preview */
-export interface GetDualOrderRefundPreviewReq {
-  order_id: string;
+/** Unix seconds. Pair with end_time. Do not send together with limit. */
+⋮----
+/** Unix seconds. Required when begin_time is set. */
+⋮----
+/** Max 500. Do not send together with begin_time and end_time. */
+⋮----
+export interface TradFiCreateTransactionReq {
+  asset: string;
+  change: string;
+  type: 'deposit' | 'withdraw';
 }
 ⋮----
-/** POST /earn/dual/order-refund */
-export interface SubmitDualOrderRefundParams {
-  order_id: string;
-  /** From order-refund-preview */
-  req_id: string;
-}
-⋮----
-/** From order-refund-preview */
-⋮----
-/** POST /earn/dual/modify-order-reinvest */
-export interface UpdateDualOrderReinvestParams {
-  order_id?: number;
-  /** 0 off, 1 on */
-  status?: number;
-  /** Effective duration in seconds; default 86400 */
-  effective_time_duration?: number;
-}
-⋮----
-/** 0 off, 1 on */
-⋮----
-/** Effective duration in seconds; default 86400 */
-⋮----
-/** GET /earn/dual/project-recommend */
-export interface GetDualProjectRecommendReq {
-  mode?: string;
-  coin?: string;
-  type?: string;
-  /** Comma-separated project IDs to exclude */
-  history_pids?: string;
-}
-⋮----
-/** Comma-separated project IDs to exclude */
-⋮----
-/** GET /earn/dual/stock/investment_plan (public) */
-export interface GetDualStockInvestmentPlansReq {
-  plan_id?: string;
-  coin?: string;
-  /** `call` sell high, `put` buy low */
-  type?: 'call' | 'put';
-  /** Settlement currency. Default USDT */
-  quote_currency?: string;
-  /** `apy` | `short-period` | `multiple` */
-  sort?: string;
+export interface TradFiGetTransactionsParams {
+  begin_time?: number;
+  end_time?: number;
+  type?: 'deposit' | 'withdraw' | 'dividend' | 'fill_negative';
   page?: number;
-  /** Max 100 */
   page_size?: number;
 }
 ⋮----
-/** `call` sell high, `put` buy low */
+export interface TradFiCreateOrderReq {
+  price: string;
+  price_type: 'trigger' | 'market';
+  side: 1 | 2;
+  symbol: string;
+  volume: string;
+  price_tp?: string;
+  price_sl?: string;
+  leverage?: number;
+}
 ⋮----
-/** Settlement currency. Default USDT */
+export interface TradFiModifyOrderReq {
+  price: string;
+  price_tp?: string | null;
+  price_sl?: string | null;
+}
 ⋮----
-/** `apy` | `short-period` | `multiple` */
+export interface TradFiModifyPositionReq {
+  price_tp?: string | null;
+  price_sl?: string | null;
+}
 ⋮----
-/** Max 100 */
+export interface TradFiClosePositionReq {
+  close_type: 1 | 2;
+  close_volume?: string | null;
+}
 ⋮----
-/** GET /earn/dual/stock/orders */
-export interface GetDualStockOrdersReq {
-  coin?: string;
-  /**
-   * HOLD current, REPAY historical, PROCESSING, SETTLEMENT_PROCESSING, ALL.
-   * Default ALL.
-   */
-  status?: string;
-  /** `call` sell high, `put` buy low */
-  type?: 'call' | 'put';
-  /** Unix seconds */
-  from?: number;
-  /** Unix seconds */
-  to?: number;
+export interface TradFiGetOrderHistoryParams {
+  begin_time?: number;
+  end_time?: number;
+  symbol?: string;
+  side?: 1 | 2;
+}
+⋮----
+export interface TradFiGetPositionHistoryParams {
+  begin_time?: number;
+  end_time?: number;
+  symbol?: string;
+  position_dir?: 'Long' | 'Short';
   page?: number;
-  /** Max 100. Defaults to 100 when omitted */
   page_size?: number;
-  limit?: number;
 }
 ⋮----
-/**
-   * HOLD current, REPAY historical, PROCESSING, SETTLEMENT_PROCESSING, ALL.
-   * Default ALL.
-   */
-⋮----
-/** `call` sell high, `put` buy low */
-⋮----
-/** Unix seconds */
-⋮----
-/** Unix seconds */
-⋮----
-/** Max 100. Defaults to 100 when omitted */
-⋮----
-/** POST /earn/dual/stock/orders */
-export interface PlaceDualStockInvestmentOrderParams {
-  plan_id: string;
-  amount: string;
-  /**
-   * Custom id. Must start with `t-`, at most 28 bytes after that prefix,
-   * and only numbers, letters, underscore, hyphen, or dot.
-   */
-  text?: string;
-  /**
-   * 1 uses the spot account to fund a buy-low (put) subscription.
-   * Omit, or any value other than 1, leaves it unselected.
-   */
-  hit_spot?: 0 | 1;
-  /** 1 uses the stock account to fund a buy-low (put) subscription. */
-  hit_stock?: 0 | 1;
-  /** 1 uses the Simple Earn account to fund a buy-low (put) subscription. */
-  hit_simple?: 0 | 1;
+/** GET /tradfi/symbols/commissions */
+export interface TradFiGetSymbolCommissionsParams {
+  symbols?: string;
+  category_code?: string;
 }
-⋮----
-/**
-   * Custom id. Must start with `t-`, at most 28 bytes after that prefix,
-   * and only numbers, letters, underscore, hyphen, or dot.
-   */
-⋮----
-/**
-   * 1 uses the spot account to fund a buy-low (put) subscription.
-   * Omit, or any value other than 1, leaves it unselected.
-   */
-⋮----
-/** 1 uses the stock account to fund a buy-low (put) subscription. */
-⋮----
-/** 1 uses the Simple Earn account to fund a buy-low (put) subscription. */
-⋮----
-/** Request params for POST /earn/dual/orders */
-export interface PlaceDualInvestmentOrderParams {
-  plan_id: string;
-  /** Subscription amount. Mutually exclusive with copies. */
-  amount: string;
-  /** Units. Mutually exclusive with amount. */
-  copies?: string;
-  /** Custom order info, must start with t- */
-  text?: string;
-}
-⋮----
-/** Subscription amount. Mutually exclusive with copies. */
-⋮----
-/** Units. Mutually exclusive with amount. */
-⋮----
-/** Custom order info, must start with t- */
-⋮----
-/**==========================================================================================================================
- * EARN FIXED-TERM
- * ==========================================================================================================================
- */
-⋮----
-export interface GetEarnFixedTermProductsReq {
-  asset?: string;
-  type?: number; // 1 regular, 2 VIP
-  page: number;
-  limit: number;
-}
-⋮----
-type?: number; // 1 regular, 2 VIP
-⋮----
-export interface GetEarnFixedTermProductsByAssetReq {
-  /** Product type: "" or 1 regular, 2 VIP, 0 all */
-  type?: string;
-}
-⋮----
-/** Product type: "" or 1 regular, 2 VIP, 0 all */
-⋮----
-export interface CreateEarnFixedTermLendReq {
-  product_id: number;
-  amount: string;
-  year_rate?: string;
-  reinvest_status?: number; // 0 off, 1 on
-  redeem_account_type?: number; // 1 spot
-  financial_rate_id?: number; // interest boost coupon id, 0 = none
-  sub_business?: number;
-}
-⋮----
-reinvest_status?: number; // 0 off, 1 on
-redeem_account_type?: number; // 1 spot
-financial_rate_id?: number; // interest boost coupon id, 0 = none
-⋮----
-export interface GetEarnFixedTermLendsReq {
-  product_id?: number;
-  order_id?: number;
-  asset?: string;
-  order_type: '1' | '2'; // 1 current, 2 historical
-  page: number;
-  limit: number;
-  sub_business?: number;
-  business_filter?: string;
-}
-⋮----
-order_type: '1' | '2'; // 1 current, 2 historical
-⋮----
-export interface EarnFixedTermPreRedeemReq {
-  order_id: string;
-}
-⋮----
-export interface GetEarnFixedTermHistoryReq {
-  product_id?: number;
-  order_id?: string;
-  asset?: string;
-  type: '1' | '2' | '3' | '4'; // 1 subscribe, 2 redeem, 3 interest, 4 bonus
-  page: number;
-  limit: number;
-  start_at?: number;
-  end_at?: number;
-  sub_business?: number;
-  business_filter?: string;
-}
-⋮----
-type: '1' | '2' | '3' | '4'; // 1 subscribe, 2 redeem, 3 interest, 4 bonus
 
 ================
 File: src/types/request/wallet.ts
@@ -8684,389 +8802,6 @@ export interface SubmitMainSubTransferReq {
 /** GET /wallet/transfers */
 export interface GetTransferReq {
   tx_id: string;
-}
-
-================
-File: src/types/response/unified.ts
-================
-export interface UnifiedAccountInfo {
-  mode: 'classic' | 'multi_currency' | 'portfolio' | 'single_currency'; // classic: Classic account; multi_currency: Multi-currency margin; portfolio: Portfolio margin; single_currency: Single-currency margin
-  user_id: number;
-  refresh_time: number;
-  locked: boolean; // Whether the account is locked; valid in cross-currency/combined margin mode, false in other modes such as single-currency margin
-  balances: {
-    [key: string]: {
-      available: string; // Cross available balance, after deducting futures isolated margin occupation and frozen amount (futures isolated occupation = futures isolated balance); effective in single-currency/multi-currency/portfolio margin mode
-      freeze: string; // Frozen amount; effective in single-currency/multi-currency/portfolio margin mode
-      borrowed: string; // Borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
-      negative_liab: string; // Negative balance borrowing; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
-      futures_pos_liab: string; // Contract opening position borrowing currency (abandoned, to be removed)
-      equity: string; // Currency equity amount (cross); effective in single-currency/multi-currency/portfolio margin mode
-      total_freeze: string; // Total frozen (deprecated, to be removed)
-      total_liab: string; // Total borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
-      spot_in_use: string; // Spot hedging amount; valid in combined (portfolio) margin mode, 0 in single-currency and cross-currency margin modes
-      funding: string; // Uniloan / Earn amount; effective when Earn is enabled as unified account margin
-      funding_version: string; // Funding version
-      cross_balance: string; // Full margin balance; valid in single-currency margin mode, 0 in cross-currency/combined margin mode
-      iso_balance: string; // Futures isolated balance; effective in single-currency and multi-currency margin mode, 0 in portfolio margin mode
-      im: string; // Cross initial margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-      mm: string; // Cross maintenance margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-      mmr: string; // Cross maintenance margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-      margin_balance: string; // Cross margin balance; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-      available_margin: string; // Cross available margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-      imr?: string; // Cross initial margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-      enabled_collateral?: boolean; // Currency enabled as margin: true — enabled, false — disabled
-      balance_version?: number; // Balance version number (int64)
-    };
-  };
-  total: string; // Total account assets in USD: sum of (available + freeze) * price per currency (deprecated; use unified_account_total)
-  borrowed: string; // Total borrowed in USD: sum of borrowed * price (excluding point cards); valid in cross-currency/combined margin mode, 0 in single-currency margin mode
-  total_initial_margin: string; // Total initial margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-  total_margin_balance: string; // Total margin balance (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-  total_maintenance_margin: string; // Total maintenance margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-  total_initial_margin_rate: string; // Total initial margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-  total_maintenance_margin_rate: string; // Total maintenance margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-  total_available_margin: string; // Available margin; valid in cross-currency/combined margin mode, 0 in single-currency margin mode
-  unified_account_total: string; // Total unified account assets: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
-  unified_account_total_liab: string; // Total unified borrowed (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-  unified_account_total_equity: string; // Total unified equity: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
-  leverage: string; // Account leverage; effective in multi-currency/portfolio margin mode (deprecated; prefer GET /unified/leverage/user_currency_setting)
-  spot_order_loss: string; // Spot pending order loss (USDT); only in cross-currency and portfolio margin mode
-  options_order_loss?: string; // v4.105.29: Option pending order loss (USDT); only in portfolio margin mode
-  spot_hedge: boolean; // Spot hedging: true — enabled, false — disabled
-  margin_mode?: string;
-  total_balance?: string;
-  cross_leverage?: string;
-  portfolio_margin?: string;
-  risk_level?: string;
-  is_all_collateral?: boolean; // Whether all currencies are used as margin: true — all as margin, false — not all
-  borrow_amount?: string;
-  cross_margin_leverage?: string;
-  use_funding?: boolean; // Whether Earn funds are used as margin
-}
-⋮----
-mode: 'classic' | 'multi_currency' | 'portfolio' | 'single_currency'; // classic: Classic account; multi_currency: Multi-currency margin; portfolio: Portfolio margin; single_currency: Single-currency margin
-⋮----
-locked: boolean; // Whether the account is locked; valid in cross-currency/combined margin mode, false in other modes such as single-currency margin
-⋮----
-available: string; // Cross available balance, after deducting futures isolated margin occupation and frozen amount (futures isolated occupation = futures isolated balance); effective in single-currency/multi-currency/portfolio margin mode
-freeze: string; // Frozen amount; effective in single-currency/multi-currency/portfolio margin mode
-borrowed: string; // Borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
-negative_liab: string; // Negative balance borrowing; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
-futures_pos_liab: string; // Contract opening position borrowing currency (abandoned, to be removed)
-equity: string; // Currency equity amount (cross); effective in single-currency/multi-currency/portfolio margin mode
-total_freeze: string; // Total frozen (deprecated, to be removed)
-total_liab: string; // Total borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
-spot_in_use: string; // Spot hedging amount; valid in combined (portfolio) margin mode, 0 in single-currency and cross-currency margin modes
-funding: string; // Uniloan / Earn amount; effective when Earn is enabled as unified account margin
-funding_version: string; // Funding version
-cross_balance: string; // Full margin balance; valid in single-currency margin mode, 0 in cross-currency/combined margin mode
-iso_balance: string; // Futures isolated balance; effective in single-currency and multi-currency margin mode, 0 in portfolio margin mode
-im: string; // Cross initial margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-mm: string; // Cross maintenance margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-mmr: string; // Cross maintenance margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-margin_balance: string; // Cross margin balance; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-available_margin: string; // Cross available margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-imr?: string; // Cross initial margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
-enabled_collateral?: boolean; // Currency enabled as margin: true — enabled, false — disabled
-balance_version?: number; // Balance version number (int64)
-⋮----
-total: string; // Total account assets in USD: sum of (available + freeze) * price per currency (deprecated; use unified_account_total)
-borrowed: string; // Total borrowed in USD: sum of borrowed * price (excluding point cards); valid in cross-currency/combined margin mode, 0 in single-currency margin mode
-total_initial_margin: string; // Total initial margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-total_margin_balance: string; // Total margin balance (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-total_maintenance_margin: string; // Total maintenance margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-total_initial_margin_rate: string; // Total initial margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-total_maintenance_margin_rate: string; // Total maintenance margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-total_available_margin: string; // Available margin; valid in cross-currency/combined margin mode, 0 in single-currency margin mode
-unified_account_total: string; // Total unified account assets: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
-unified_account_total_liab: string; // Total unified borrowed (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
-unified_account_total_equity: string; // Total unified equity: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
-leverage: string; // Account leverage; effective in multi-currency/portfolio margin mode (deprecated; prefer GET /unified/leverage/user_currency_setting)
-spot_order_loss: string; // Spot pending order loss (USDT); only in cross-currency and portfolio margin mode
-options_order_loss?: string; // v4.105.29: Option pending order loss (USDT); only in portfolio margin mode
-spot_hedge: boolean; // Spot hedging: true — enabled, false — disabled
-⋮----
-is_all_collateral?: boolean; // Whether all currencies are used as margin: true — all as margin, false — not all
-⋮----
-use_funding?: boolean; // Whether Earn funds are used as margin
-⋮----
-export interface UnifiedLoan {
-  currency: string;
-  currency_pair: string;
-  amount: string;
-  type: 'platform' | 'margin';
-  create_time: number;
-  update_time: number;
-}
-⋮----
-export interface UnifiedLoanRecord {
-  id: number;
-  type: 'borrow' | 'repay';
-  repayment_type: 'none' | 'manual_repay' | 'auto_repay' | 'cancel_auto_repay';
-  currency_pair: string;
-  currency: string;
-  amount: string;
-  create_time: number;
-  borrow_type: string;
-}
-export interface UnifiedInterestRecord {
-  currency: string;
-  currency_pair: string;
-  actual_rate: string;
-  interest: string;
-  status: number;
-  type: 'platform' | 'margin';
-  create_time: number;
-}
-⋮----
-export interface UnifiedRiskUnitDetails {
-  user_id: number;
-  spot_hedge: boolean;
-  risk_units: {
-    symbol: string;
-    spot_in_use: string;
-    maintain_margin: string;
-    initial_margin: string;
-    delta: string;
-    gamma: string;
-    theta: string;
-    vega: string;
-  }[];
-}
-⋮----
-export interface UnifiedCurrencyDiscountTiers {
-  currency: string;
-  discount_tiers: {
-    tier: string;
-    discount: string;
-    lower_limit: string;
-    upper_limit: string;
-    leverage: string;
-  }[];
-}
-⋮----
-export interface UserCurrencyLeverageConfig {
-  current_leverage: string;
-  min_leverage: string;
-  max_leverage: string;
-  debit: string;
-  available_margin: string;
-  borrowable: string;
-  except_leverage_borrowable: string;
-}
-⋮----
-export interface UnifiedLoanCurrency {
-  name: string;
-  prec: string;
-  min_borrow_amount: string;
-  user_max_borrow_amount: string;
-  total_max_borrow_amount: string;
-  loan_status: string;
-}
-⋮----
-export interface UnifiedHistoryLendingRate {
-  currency: string;
-  tier: string;
-  tier_up_rate: string;
-  rates: {
-    time: number;
-    rate: string;
-  }[];
-}
-⋮----
-export interface MarginTier {
-  tier: string;
-  margin_rate: string;
-  lower_limit: string;
-  upper_limit: string;
-}
-⋮----
-export interface PortfolioMarginCalculation {
-  maintain_margin_total: string;
-  initial_margin_total: string;
-  calculate_time: number;
-  risk_unit: {
-    symbol: string;
-    spot_in_use: string;
-    maintain_margin: string;
-    initial_margin: string;
-    margin_result: {
-      type:
-        | 'original_position'
-        | 'long_delta_original_position'
-        | 'short_delta_original_position';
-      profit_loss_ranges: {
-        price_percentage: string;
-        implied_volatility_percentage: string;
-        profit_loss: string;
-      }[];
-      max_loss: {
-        price_percentage: string;
-        implied_volatility_percentage: string;
-        profit_loss: string;
-      };
-      mr1: string;
-      mr2: string;
-      mr3: string;
-      mr4: string;
-      delta: string;
-      gamma: string;
-      theta: string;
-      vega: string;
-    }[];
-  }[];
-}
-⋮----
-export interface UnifiedCollateralCurrenciesResp {
-  is_success: boolean;
-}
-⋮----
-export interface UnifiedQuickRepayDebtItem {
-  currency?: string;
-  debt_amount?: string;
-  estimated_usd?: string;
-  borrowed?: string;
-  neg_balance?: string;
-}
-⋮----
-export interface UnifiedQuickRepayAvailableItem {
-  currency?: string;
-  available?: string;
-  estimated_usd?: string;
-}
-⋮----
-export interface QuickEstimatedRepayment {
-  debt_currencies?: UnifiedQuickRepayDebtItem[];
-  available_currencies?: UnifiedQuickRepayAvailableItem[];
-}
-⋮----
-export interface QuickRepayRepaidInfo {
-  currency: string;
-  repaid: string;
-  left: string;
-}
-⋮----
-export interface QuickRepayUsedInfo {
-  currency: string;
-  used: string;
-}
-⋮----
-export interface QuickRepaymentResp {
-  order_id: string;
-  repaid_infos: QuickRepayRepaidInfo[];
-  used_infos: QuickRepayUsedInfo[];
-}
-⋮----
-/** GET/POST /unified/delta_neutral — v4.106.97 */
-export interface DeltaNeutralEnabled {
-  enabled: boolean;
-}
-⋮----
-/** POST /unified/leverage/user_setting failed currency entry */
-export interface LeverageFailedCurrency {
-  currency: string;
-  reason: string;
-}
-
-================
-File: src/types/request/tradfi.ts
-================
-/** TradFi API request types */
-⋮----
-export interface TradFiGetSymbolDetailParams {
-  symbols: string;
-}
-⋮----
-/**
- * GET /tradfi/symbols/{symbol}/klines
- *
- * Docs: `begin_time` and `end_time` are Unix timestamps in seconds. `limit` max is 500
- * (a larger limit is an error).
- *
- * Live on XAUUSD (19 Oct 2026): millisecond timestamps return an empty list.
- * `limit` combined with `begin_time` and `end_time` returns INVALID_ARGUMENT
- * ("Invalid parameter"). `begin_time` without `end_time` returns HTTP 400, label
- * INTERNAL_SERVER_ERROR, message "Service is busy. Please try again later."
- * Send `limit` alone, or `begin_time` and `end_time` together.
- */
-export interface TradFiGetKlinesParams {
-  kline_type: '1m' | '15m' | '1h' | '4h' | '1d' | '7d' | '30d';
-  /** Unix seconds. Pair with end_time. Do not send together with limit. */
-  begin_time?: number;
-  /** Unix seconds. Required when begin_time is set. */
-  end_time?: number;
-  /** Max 500. Do not send together with begin_time and end_time. */
-  limit?: number;
-}
-⋮----
-/** Unix seconds. Pair with end_time. Do not send together with limit. */
-⋮----
-/** Unix seconds. Required when begin_time is set. */
-⋮----
-/** Max 500. Do not send together with begin_time and end_time. */
-⋮----
-export interface TradFiCreateTransactionReq {
-  asset: string;
-  change: string;
-  type: 'deposit' | 'withdraw';
-}
-⋮----
-export interface TradFiGetTransactionsParams {
-  begin_time?: number;
-  end_time?: number;
-  type?: 'deposit' | 'withdraw' | 'dividend' | 'fill_negative';
-  page?: number;
-  page_size?: number;
-}
-⋮----
-export interface TradFiCreateOrderReq {
-  price: string;
-  price_type: 'trigger' | 'market';
-  side: 1 | 2;
-  symbol: string;
-  volume: string;
-  price_tp?: string;
-  price_sl?: string;
-  leverage?: number;
-}
-⋮----
-export interface TradFiModifyOrderReq {
-  price: string;
-  price_tp?: string | null;
-  price_sl?: string | null;
-}
-⋮----
-export interface TradFiModifyPositionReq {
-  price_tp?: string | null;
-  price_sl?: string | null;
-}
-⋮----
-export interface TradFiClosePositionReq {
-  close_type: 1 | 2;
-  close_volume?: string | null;
-}
-⋮----
-export interface TradFiGetOrderHistoryParams {
-  begin_time?: number;
-  end_time?: number;
-  symbol?: string;
-  side?: 1 | 2;
-}
-⋮----
-export interface TradFiGetPositionHistoryParams {
-  begin_time?: number;
-  end_time?: number;
-  symbol?: string;
-  position_dir?: 'Long' | 'Short';
-  page?: number;
-  page_size?: number;
-}
-⋮----
-/** GET /tradfi/symbols/commissions */
-export interface TradFiGetSymbolCommissionsParams {
-  symbols?: string;
-  category_code?: string;
 }
 
 ================
@@ -9373,6 +9108,289 @@ export interface GetEarnFixedTermHistoryResponse {
     total?: number;
   };
   timestamp?: number;
+}
+
+================
+File: src/types/response/unified.ts
+================
+export interface UnifiedAccountInfo {
+  mode: 'classic' | 'multi_currency' | 'portfolio' | 'single_currency'; // classic: Classic account; multi_currency: Multi-currency margin; portfolio: Portfolio margin; single_currency: Single-currency margin
+  user_id: number;
+  refresh_time: number;
+  locked: boolean; // Whether the account is locked; valid in cross-currency/combined margin mode, false in other modes such as single-currency margin
+  balances: {
+    [key: string]: {
+      available: string; // Cross available balance, after deducting futures isolated margin occupation and frozen amount (futures isolated occupation = futures isolated balance); effective in single-currency/multi-currency/portfolio margin mode
+      freeze: string; // Frozen amount; effective in single-currency/multi-currency/portfolio margin mode
+      borrowed: string; // Borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
+      negative_liab: string; // Negative balance borrowing; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
+      futures_pos_liab: string; // Contract opening position borrowing currency (abandoned, to be removed)
+      equity: string; // Currency equity amount (cross); effective in single-currency/multi-currency/portfolio margin mode
+      total_freeze: string; // Total frozen (deprecated, to be removed)
+      total_liab: string; // Total borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
+      spot_in_use: string; // Spot hedging amount; valid in combined (portfolio) margin mode, 0 in single-currency and cross-currency margin modes
+      funding: string; // Uniloan / Earn amount; effective when Earn is enabled as unified account margin
+      funding_version: string; // Funding version
+      cross_balance: string; // Full margin balance; valid in single-currency margin mode, 0 in cross-currency/combined margin mode
+      iso_balance: string; // Futures isolated balance; effective in single-currency and multi-currency margin mode, 0 in portfolio margin mode
+      im: string; // Cross initial margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+      mm: string; // Cross maintenance margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+      mmr: string; // Cross maintenance margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+      margin_balance: string; // Cross margin balance; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+      available_margin: string; // Cross available margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+      imr?: string; // Cross initial margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+      enabled_collateral?: boolean; // Currency enabled as margin: true — enabled, false — disabled
+      balance_version?: number; // Balance version number (int64)
+    };
+  };
+  total: string; // Total account assets in USD: sum of (available + freeze) * price per currency (deprecated; use unified_account_total)
+  borrowed: string; // Total borrowed in USD: sum of borrowed * price (excluding point cards); valid in cross-currency/combined margin mode, 0 in single-currency margin mode
+  total_initial_margin: string; // Total initial margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+  total_margin_balance: string; // Total margin balance (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+  total_maintenance_margin: string; // Total maintenance margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+  total_initial_margin_rate: string; // Total initial margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+  total_maintenance_margin_rate: string; // Total maintenance margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+  total_available_margin: string; // Available margin; valid in cross-currency/combined margin mode, 0 in single-currency margin mode
+  unified_account_total: string; // Total unified account assets: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
+  unified_account_total_liab: string; // Total unified borrowed (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+  unified_account_total_equity: string; // Total unified equity: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
+  leverage: string; // Account leverage; effective in multi-currency/portfolio margin mode (deprecated; prefer GET /unified/leverage/user_currency_setting)
+  spot_order_loss: string; // Spot pending order loss (USDT); only in cross-currency and portfolio margin mode
+  options_order_loss?: string; // v4.105.29: Option pending order loss (USDT); only in portfolio margin mode
+  spot_hedge: boolean; // Spot hedging: true — enabled, false — disabled
+  margin_mode?: string;
+  total_balance?: string;
+  cross_leverage?: string;
+  portfolio_margin?: string;
+  risk_level?: string;
+  is_all_collateral?: boolean; // Whether all currencies are used as margin: true — all as margin, false — not all
+  borrow_amount?: string;
+  cross_margin_leverage?: string;
+  use_funding?: boolean; // Whether Earn funds are used as margin
+}
+⋮----
+mode: 'classic' | 'multi_currency' | 'portfolio' | 'single_currency'; // classic: Classic account; multi_currency: Multi-currency margin; portfolio: Portfolio margin; single_currency: Single-currency margin
+⋮----
+locked: boolean; // Whether the account is locked; valid in cross-currency/combined margin mode, false in other modes such as single-currency margin
+⋮----
+available: string; // Cross available balance, after deducting futures isolated margin occupation and frozen amount (futures isolated occupation = futures isolated balance); effective in single-currency/multi-currency/portfolio margin mode
+freeze: string; // Frozen amount; effective in single-currency/multi-currency/portfolio margin mode
+borrowed: string; // Borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
+negative_liab: string; // Negative balance borrowing; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
+futures_pos_liab: string; // Contract opening position borrowing currency (abandoned, to be removed)
+equity: string; // Currency equity amount (cross); effective in single-currency/multi-currency/portfolio margin mode
+total_freeze: string; // Total frozen (deprecated, to be removed)
+total_liab: string; // Total borrowed amount; valid in cross-currency/combined margin mode, 0 in other modes such as single-currency margin
+spot_in_use: string; // Spot hedging amount; valid in combined (portfolio) margin mode, 0 in single-currency and cross-currency margin modes
+funding: string; // Uniloan / Earn amount; effective when Earn is enabled as unified account margin
+funding_version: string; // Funding version
+cross_balance: string; // Full margin balance; valid in single-currency margin mode, 0 in cross-currency/combined margin mode
+iso_balance: string; // Futures isolated balance; effective in single-currency and multi-currency margin mode, 0 in portfolio margin mode
+im: string; // Cross initial margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+mm: string; // Cross maintenance margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+mmr: string; // Cross maintenance margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+margin_balance: string; // Cross margin balance; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+available_margin: string; // Cross available margin; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+imr?: string; // Cross initial margin rate; only effective for USDT in single-currency margin mode, 0 in multi-currency/portfolio margin mode
+enabled_collateral?: boolean; // Currency enabled as margin: true — enabled, false — disabled
+balance_version?: number; // Balance version number (int64)
+⋮----
+total: string; // Total account assets in USD: sum of (available + freeze) * price per currency (deprecated; use unified_account_total)
+borrowed: string; // Total borrowed in USD: sum of borrowed * price (excluding point cards); valid in cross-currency/combined margin mode, 0 in single-currency margin mode
+total_initial_margin: string; // Total initial margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+total_margin_balance: string; // Total margin balance (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+total_maintenance_margin: string; // Total maintenance margin (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+total_initial_margin_rate: string; // Total initial margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+total_maintenance_margin_rate: string; // Total maintenance margin rate (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+total_available_margin: string; // Available margin; valid in cross-currency/combined margin mode, 0 in single-currency margin mode
+unified_account_total: string; // Total unified account assets: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
+unified_account_total_liab: string; // Total unified borrowed (cross); effective in multi-currency/portfolio margin mode, 0 in single-currency margin mode
+unified_account_total_equity: string; // Total unified equity: cross + isolated in single/multi-currency mode; cross only in portfolio margin mode
+leverage: string; // Account leverage; effective in multi-currency/portfolio margin mode (deprecated; prefer GET /unified/leverage/user_currency_setting)
+spot_order_loss: string; // Spot pending order loss (USDT); only in cross-currency and portfolio margin mode
+options_order_loss?: string; // v4.105.29: Option pending order loss (USDT); only in portfolio margin mode
+spot_hedge: boolean; // Spot hedging: true — enabled, false — disabled
+⋮----
+is_all_collateral?: boolean; // Whether all currencies are used as margin: true — all as margin, false — not all
+⋮----
+use_funding?: boolean; // Whether Earn funds are used as margin
+⋮----
+export interface UnifiedLoan {
+  currency: string;
+  currency_pair: string;
+  amount: string;
+  type: 'platform' | 'margin';
+  create_time: number;
+  update_time: number;
+}
+⋮----
+export interface UnifiedLoanRecord {
+  id: number;
+  type: 'borrow' | 'repay';
+  repayment_type: 'none' | 'manual_repay' | 'auto_repay' | 'cancel_auto_repay';
+  currency_pair: string;
+  currency: string;
+  amount: string;
+  create_time: number;
+  borrow_type: string;
+}
+export interface UnifiedInterestRecord {
+  currency: string;
+  currency_pair: string;
+  actual_rate: string;
+  interest: string;
+  status: number;
+  type: 'platform' | 'margin';
+  create_time: number;
+}
+⋮----
+export interface UnifiedRiskUnitDetails {
+  user_id: number;
+  spot_hedge: boolean;
+  risk_units: {
+    symbol: string;
+    spot_in_use: string;
+    maintain_margin: string;
+    initial_margin: string;
+    delta: string;
+    gamma: string;
+    theta: string;
+    vega: string;
+  }[];
+}
+⋮----
+export interface UnifiedCurrencyDiscountTiers {
+  currency: string;
+  discount_tiers: {
+    tier: string;
+    discount: string;
+    lower_limit: string;
+    upper_limit: string;
+    leverage: string;
+  }[];
+}
+⋮----
+export interface UserCurrencyLeverageConfig {
+  current_leverage: string;
+  min_leverage: string;
+  max_leverage: string;
+  debit: string;
+  available_margin: string;
+  borrowable: string;
+  except_leverage_borrowable: string;
+}
+⋮----
+export interface UnifiedLoanCurrency {
+  name: string;
+  prec: string;
+  min_borrow_amount: string;
+  user_max_borrow_amount: string;
+  total_max_borrow_amount: string;
+  loan_status: string;
+}
+⋮----
+export interface UnifiedHistoryLendingRate {
+  currency: string;
+  tier: string;
+  tier_up_rate: string;
+  rates: {
+    time: number;
+    rate: string;
+  }[];
+}
+⋮----
+export interface MarginTier {
+  tier: string;
+  margin_rate: string;
+  lower_limit: string;
+  upper_limit: string;
+}
+⋮----
+export interface PortfolioMarginCalculation {
+  maintain_margin_total: string;
+  initial_margin_total: string;
+  calculate_time: number;
+  risk_unit: {
+    symbol: string;
+    spot_in_use: string;
+    maintain_margin: string;
+    initial_margin: string;
+    margin_result: {
+      type:
+        | 'original_position'
+        | 'long_delta_original_position'
+        | 'short_delta_original_position';
+      profit_loss_ranges: {
+        price_percentage: string;
+        implied_volatility_percentage: string;
+        profit_loss: string;
+      }[];
+      max_loss: {
+        price_percentage: string;
+        implied_volatility_percentage: string;
+        profit_loss: string;
+      };
+      mr1: string;
+      mr2: string;
+      mr3: string;
+      mr4: string;
+      delta: string;
+      gamma: string;
+      theta: string;
+      vega: string;
+    }[];
+  }[];
+}
+⋮----
+export interface UnifiedCollateralCurrenciesResp {
+  is_success: boolean;
+}
+⋮----
+export interface UnifiedQuickRepayDebtItem {
+  currency?: string;
+  debt_amount?: string;
+  estimated_usd?: string;
+  borrowed?: string;
+  neg_balance?: string;
+}
+⋮----
+export interface UnifiedQuickRepayAvailableItem {
+  currency?: string;
+  available?: string;
+  estimated_usd?: string;
+}
+⋮----
+export interface QuickEstimatedRepayment {
+  debt_currencies?: UnifiedQuickRepayDebtItem[];
+  available_currencies?: UnifiedQuickRepayAvailableItem[];
+}
+⋮----
+export interface QuickRepayRepaidInfo {
+  currency: string;
+  repaid: string;
+  left: string;
+}
+⋮----
+export interface QuickRepayUsedInfo {
+  currency: string;
+  used: string;
+}
+⋮----
+export interface QuickRepaymentResp {
+  order_id: string;
+  repaid_infos: QuickRepayRepaidInfo[];
+  used_infos: QuickRepayUsedInfo[];
+}
+⋮----
+/** GET/POST /unified/delta_neutral — v4.106.97 */
+export interface DeltaNeutralEnabled {
+  enabled: boolean;
+}
+⋮----
+/** POST /unified/leverage/user_setting failed currency entry */
+export interface LeverageFailedCurrency {
+  currency: string;
+  reason: string;
 }
 
 ================
@@ -10072,6 +10090,268 @@ export interface StockFeeRateItem {
   maker_fee?: string;
   taker_fee?: string;
 }
+
+================
+File: src/types/response/tradfi.ts
+================
+/** TradFi API response types */
+⋮----
+export interface TradFiApiResp<T> {
+  timestamp?: number;
+  data?: T;
+  code?: number;
+  message?: string;
+  label?: string;
+}
+⋮----
+export interface TradFiListData<T> {
+  list?: T[];
+  total?: number;
+  total_page?: number;
+}
+⋮----
+export interface TradFiMT5Account {
+  mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
+  leverage?: number;
+  stop_out_level?: string;
+  status?: number;
+}
+⋮----
+mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
+⋮----
+export interface TradFiCategoryItem {
+  category_id?: number;
+  is_favorite?: boolean;
+  category_name?: string;
+}
+⋮----
+export interface TradFiSymbolItem {
+  symbol?: string;
+  symbol_desc?: string;
+  category_id?: number;
+  status?: string;
+  trade_mode?: string;
+  icon_link?: string;
+  close_time?: number;
+  open_time?: number;
+  next_open_time?: number;
+  settlement_currency?: string;
+  settlement_currency_symbol?: string;
+  price_precision?: number;
+}
+⋮----
+export interface TradFiSymbolDetailItem {
+  symbol?: string;
+  symbol_desc?: string;
+  category_name?: string;
+  contract_volume?: string;
+  settlement_currency?: string;
+  max_order_volume?: string;
+  min_order_volume?: string;
+  leverage?: string;
+  price_precision?: number;
+  price_sl_level?: string;
+  swap_cost_type?: string;
+  buy_swap_cost_rate?: string;
+  sell_swap_cost_rate?: string;
+  swap_cost_3day?: string;
+  trade_timezone?: string;
+  trade_mode?: string;
+  icon_link?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface TradFiKlineItem {
+  o?: string;
+  c?: string;
+  h?: string;
+  l?: string;
+  t?: number;
+}
+⋮----
+export interface TradFiTicker {
+  highest_price?: string;
+  lowest_price?: string;
+  price_change?: string;
+  price_change_amount?: string;
+  today_open_price?: string;
+  last_today_close_price?: string;
+  last_price?: string;
+  bid_price?: string;
+  ask_price?: string;
+  favorite?: boolean;
+  status?: string;
+  close_time?: number;
+  open_time?: number;
+  next_open_time?: number;
+  trade_mode?: string;
+  category_name?: string;
+}
+⋮----
+export interface TradFiCreateUserResult {
+  status?: number;
+  leverage?: number;
+  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
+}
+⋮----
+mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
+⋮----
+export interface TradFiAssets {
+  equity?: string;
+  margin_level?: string;
+  balance?: string;
+  margin?: string;
+  margin_free?: string;
+  unrealized_pnl?: string;
+  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
+}
+⋮----
+mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
+⋮----
+export interface TradFiTransactionRecord {
+  asset?: string;
+  type?: string;
+  type_desc?: string;
+  change?: string;
+  balance?: string;
+  time?: number;
+}
+⋮----
+export interface TradFiTransactionListData {
+  total?: number;
+  total_page?: number;
+  list?: TradFiTransactionRecord[];
+}
+⋮----
+export interface TradFiCreateOrderResult {
+  id?: string;
+}
+⋮----
+export interface TradFiOrderItem {
+  order_id?: number;
+  symbol?: string;
+  symbol_desc?: string;
+  price_type?: string;
+  state?: number;
+  state_desc?: string;
+  finished?: number;
+  side?: number;
+  volume?: string;
+  price?: string;
+  price_tp?: string;
+  price_sl?: string;
+  time_setup?: number;
+}
+⋮----
+export interface TradFiOrderListData {
+  list?: TradFiOrderItem[];
+  timestamp?: number;
+}
+⋮----
+export interface TradFiModifyOrderResult {
+  order_id: number;
+  symbol: string;
+  state: string;
+  volume: string;
+  price: string;
+  price_tp: string;
+  price_sl: string;
+}
+⋮----
+export interface TradFiOrderHistoryItem {
+  order_id?: number;
+  symbol?: string;
+  symbol_desc?: string;
+  price_type?: string;
+  order_opt_type?: number;
+  state?: number;
+  state_desc?: string;
+  side?: number;
+  volume?: string;
+  fill_volume?: string;
+  close_pnl?: string;
+  price?: string;
+  trigger_price?: string;
+  price_tp?: string;
+  price_sl?: string;
+  time_setup?: number;
+  time_done?: number;
+}
+⋮----
+export interface TradFiPositionItem {
+  position_id?: number;
+  symbol?: string;
+  symbol_desc?: string;
+  margin?: string;
+  unrealized_pnl?: string;
+  unrealized_pnl_rate?: string;
+  volume?: string;
+  price_open?: string;
+  position_dir?: string;
+  price_tp?: string;
+  price_sl?: string;
+  counterparty_price?: string;
+  time_create?: number;
+}
+⋮----
+export interface TradFiPositionListData {
+  list?: TradFiPositionItem[];
+  timestamp?: number;
+}
+⋮----
+export interface TradFiPositionHistoryItem {
+  position_id?: number;
+  symbol?: string;
+  realized_pnl?: string;
+  realized_pnl_rate?: string;
+  volume?: string;
+  volume_closed?: string;
+  price_open?: string;
+  position_dir?: string;
+  price_tp?: string;
+  price_sl?: string;
+  counterparty_price?: string;
+  close_price?: string;
+  time_create?: string;
+  time_close?: string;
+  position_status?: string;
+  close_detail?: Record<string, unknown> | null;
+  realized_pnl_detail?: {
+    closed_pnl?: string;
+    swap?: string;
+    fee?: string;
+  };
+}
+⋮----
+/** GET /tradfi/orders/log/{log_id} — v4.106.94 */
+export interface TradFiOrderLog {
+  order_id?: number;
+  log_id?: number;
+  symbol?: string;
+  price_type?: 'market' | 'trigger';
+  state?: number;
+  side?: number;
+  volume?: string;
+  price?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface TradFiSymbolCommissionItem {
+  category_code?: string;
+  symbol?: string;
+  fee_per_lot?: string;
+}
+
+================
+File: src/index.ts
+================
+// Request Types
+⋮----
+// Response Types
+⋮----
+// Websockets Types
+⋮----
+// Shared Types
 
 ================
 File: docs/GATE_SDK_QUICKSTART_GUIDE.md
@@ -13896,268 +14176,6 @@ export interface UpdateCrossExPositionsMarginResp {
   margin?: string;
   position_side?: 'NONE' | 'LONG' | 'SHORT';
 }
-
-================
-File: src/types/response/tradfi.ts
-================
-/** TradFi API response types */
-⋮----
-export interface TradFiApiResp<T> {
-  timestamp?: number;
-  data?: T;
-  code?: number;
-  message?: string;
-  label?: string;
-}
-⋮----
-export interface TradFiListData<T> {
-  list?: T[];
-  total?: number;
-  total_page?: number;
-}
-⋮----
-export interface TradFiMT5Account {
-  mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
-  leverage?: number;
-  stop_out_level?: string;
-  status?: number;
-}
-⋮----
-mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
-⋮----
-export interface TradFiCategoryItem {
-  category_id?: number;
-  is_favorite?: boolean;
-  category_name?: string;
-}
-⋮----
-export interface TradFiSymbolItem {
-  symbol?: string;
-  symbol_desc?: string;
-  category_id?: number;
-  status?: string;
-  trade_mode?: string;
-  icon_link?: string;
-  close_time?: number;
-  open_time?: number;
-  next_open_time?: number;
-  settlement_currency?: string;
-  settlement_currency_symbol?: string;
-  price_precision?: number;
-}
-⋮----
-export interface TradFiSymbolDetailItem {
-  symbol?: string;
-  symbol_desc?: string;
-  category_name?: string;
-  contract_volume?: string;
-  settlement_currency?: string;
-  max_order_volume?: string;
-  min_order_volume?: string;
-  leverage?: string;
-  price_precision?: number;
-  price_sl_level?: string;
-  swap_cost_type?: string;
-  buy_swap_cost_rate?: string;
-  sell_swap_cost_rate?: string;
-  swap_cost_3day?: string;
-  trade_timezone?: string;
-  trade_mode?: string;
-  icon_link?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface TradFiKlineItem {
-  o?: string;
-  c?: string;
-  h?: string;
-  l?: string;
-  t?: number;
-}
-⋮----
-export interface TradFiTicker {
-  highest_price?: string;
-  lowest_price?: string;
-  price_change?: string;
-  price_change_amount?: string;
-  today_open_price?: string;
-  last_today_close_price?: string;
-  last_price?: string;
-  bid_price?: string;
-  ask_price?: string;
-  favorite?: boolean;
-  status?: string;
-  close_time?: number;
-  open_time?: number;
-  next_open_time?: number;
-  trade_mode?: string;
-  category_name?: string;
-}
-⋮----
-export interface TradFiCreateUserResult {
-  status?: number;
-  leverage?: number;
-  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-}
-⋮----
-mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-⋮----
-export interface TradFiAssets {
-  equity?: string;
-  margin_level?: string;
-  balance?: string;
-  margin?: string;
-  margin_free?: string;
-  unrealized_pnl?: string;
-  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-}
-⋮----
-mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-⋮----
-export interface TradFiTransactionRecord {
-  asset?: string;
-  type?: string;
-  type_desc?: string;
-  change?: string;
-  balance?: string;
-  time?: number;
-}
-⋮----
-export interface TradFiTransactionListData {
-  total?: number;
-  total_page?: number;
-  list?: TradFiTransactionRecord[];
-}
-⋮----
-export interface TradFiCreateOrderResult {
-  id?: string;
-}
-⋮----
-export interface TradFiOrderItem {
-  order_id?: number;
-  symbol?: string;
-  symbol_desc?: string;
-  price_type?: string;
-  state?: number;
-  state_desc?: string;
-  finished?: number;
-  side?: number;
-  volume?: string;
-  price?: string;
-  price_tp?: string;
-  price_sl?: string;
-  time_setup?: number;
-}
-⋮----
-export interface TradFiOrderListData {
-  list?: TradFiOrderItem[];
-  timestamp?: number;
-}
-⋮----
-export interface TradFiModifyOrderResult {
-  order_id: number;
-  symbol: string;
-  state: string;
-  volume: string;
-  price: string;
-  price_tp: string;
-  price_sl: string;
-}
-⋮----
-export interface TradFiOrderHistoryItem {
-  order_id?: number;
-  symbol?: string;
-  symbol_desc?: string;
-  price_type?: string;
-  order_opt_type?: number;
-  state?: number;
-  state_desc?: string;
-  side?: number;
-  volume?: string;
-  fill_volume?: string;
-  close_pnl?: string;
-  price?: string;
-  trigger_price?: string;
-  price_tp?: string;
-  price_sl?: string;
-  time_setup?: number;
-  time_done?: number;
-}
-⋮----
-export interface TradFiPositionItem {
-  position_id?: number;
-  symbol?: string;
-  symbol_desc?: string;
-  margin?: string;
-  unrealized_pnl?: string;
-  unrealized_pnl_rate?: string;
-  volume?: string;
-  price_open?: string;
-  position_dir?: string;
-  price_tp?: string;
-  price_sl?: string;
-  counterparty_price?: string;
-  time_create?: number;
-}
-⋮----
-export interface TradFiPositionListData {
-  list?: TradFiPositionItem[];
-  timestamp?: number;
-}
-⋮----
-export interface TradFiPositionHistoryItem {
-  position_id?: number;
-  symbol?: string;
-  realized_pnl?: string;
-  realized_pnl_rate?: string;
-  volume?: string;
-  volume_closed?: string;
-  price_open?: string;
-  position_dir?: string;
-  price_tp?: string;
-  price_sl?: string;
-  counterparty_price?: string;
-  close_price?: string;
-  time_create?: string;
-  time_close?: string;
-  position_status?: string;
-  close_detail?: Record<string, unknown> | null;
-  realized_pnl_detail?: {
-    closed_pnl?: string;
-    swap?: string;
-    fee?: string;
-  };
-}
-⋮----
-/** GET /tradfi/orders/log/{log_id} — v4.106.94 */
-export interface TradFiOrderLog {
-  order_id?: number;
-  log_id?: number;
-  symbol?: string;
-  price_type?: 'market' | 'trigger';
-  state?: number;
-  side?: number;
-  volume?: string;
-  price?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface TradFiSymbolCommissionItem {
-  category_code?: string;
-  symbol?: string;
-  fee_per_lot?: string;
-}
-
-================
-File: src/index.ts
-================
-// Request Types
-⋮----
-// Response Types
-⋮----
-// Websockets Types
-⋮----
-// Shared Types
 
 ================
 File: src/types/request/spot.ts
