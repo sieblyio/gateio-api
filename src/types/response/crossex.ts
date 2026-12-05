@@ -78,8 +78,8 @@ export interface CrossExRiskLimit {
 
 export interface CrossExTransferCoin {
   coin: string; // Currency
-  min_trans_amount: number; // Minimum Transfer Quantity (including estimated fees)
-  est_fee: number; // Estimated Fee
+  min_trans_amount: string; // Minimum Transfer Quantity (including estimated fees)
+  est_fee: string; // Estimated Fee
   precision: number; // Precision
   is_disabled: number; // If it is disabled. 0 means NOT being disabled
 }
@@ -174,6 +174,7 @@ export interface CrossExAccountAsset {
   user_id: string; // User ID
   coin: string; // Currency
   exchange_type: string; // Exchange
+  price?: string; // Asset valuation price in USDT
   balance: string; // Balance
   upnl: string; // Unrealized P&L
   equity: string; // Equity (only USDT has a value; other assets are 0)
@@ -298,6 +299,8 @@ export interface CrossExPosition {
   leverage: string; // Position Leverage
   max_leverage: string; // Maximum leverage
   risk_limit: string; // Position risk limit
+  /** Position-specific symbol and tiers; empty when no position-specific tiers apply */
+  risk_limits?: CrossExRiskLimit[];
   fee: string; // Position Fee
   funding_fee: string; // Position Funding Fee
   funding_time: string; // Position funding fee collection time (0 indicates it has not been collected yet)
@@ -407,6 +410,7 @@ export interface CrossExHistoryTrade {
   side: string; // Buy/Sell Direction
   qty: string; // Trading size
   price: string; // Fill Price
+  fx_rate?: string; // USDT per unit of the listing market's quote currency for stock and ETF fills
   fee: string; // fee
   fee_coin: string; // Fee currency
   fee_rate: string; // Fee Rate

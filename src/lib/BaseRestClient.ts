@@ -5,9 +5,11 @@ import https from 'https';
 
 import { neverGuard } from './misc-util.js';
 import {
+  assertCustomFetchFnParamsSupported,
   CHANNEL_ID,
   getRestBaseUrl,
   RestClientOptions,
+  sendCustomFetchFn,
   serializeParams,
 } from './requestUtils.js';
 import {
@@ -171,7 +173,10 @@ export abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive) {
+    if (
+      this.options.keepAlive &&
+      typeof this.options.customFetchFn !== 'function'
+    ) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | https.Agent
@@ -285,6 +290,10 @@ export abstract class BaseRestClient {
       endpoint.startsWith('/') ? '' : '/',
     );
 
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(params);
+    }
+
     // Build a request and handle signature process
     const options = await this.buildRequest(
       method,
@@ -298,8 +307,31 @@ export abstract class BaseRestClient {
       console.log('full request: ', options);
     }
 
-    // Dispatch request
-    return axios(options)
+    let responsePromise;
+    if (typeof this.options.customFetchFn === 'function') {
+      // Await fetch outside the parsing chain so caller-thrown errors stay intact.
+      const fetchFn = this.options.customFetchFn;
+      const response = await sendCustomFetchFn(fetchFn, {
+        url: axios.getUri({ url: options.url, params: options.params }),
+        method: options.method,
+        headers: options.headers,
+        data: options.data,
+        timeout: options.timeout,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        this.parseException(
+          {
+            response,
+            message: `Request failed with status code ${response.status}`,
+          },
+          options,
+        );
+      }
+      responsePromise = Promise.resolve(response);
+    } else {
+      responsePromise = axios(options);
+    }
+    return responsePromise
       .then((response) => {
         // See: https://www.gate.io/docs/developers/apiv4/en/#return-format
         if (response.status >= 200 && response.status <= 204) {
@@ -331,8 +363,18 @@ export abstract class BaseRestClient {
         throw e.message;
       }
 
+      // Preserve non-axios values without changing their shape or identity.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
       // request made but no response received
-      throw e;
+      throw Object.assign(new Error(e.message), {
+        code: e.code,
+        name: e.name,
+        stack: e.stack,
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
@@ -357,6 +399,19 @@ export abstract class BaseRestClient {
         reqBody: request.data,
       },
       ...debugData,
+    };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Exclude credentials, custom signers, URLs, headers, and unknown options.
+    return {
+      useTestnet: this.options.useTestnet,
+      recvWindow: this.options.recvWindow,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+      strictParamValidation: this.options.strictParamValidation,
+      parseExceptions: this.options.parseExceptions,
+      timeout: this.globalRequestOptions.timeout,
     };
   }
 
@@ -513,7 +568,9 @@ export abstract class BaseRestClient {
     isPublicApi?: boolean,
   ): Promise<AxiosRequestConfig> {
     const options: AxiosRequestConfig = {
-      ...this.globalRequestOptions,
+      ...(typeof this.options.customFetchFn === 'function'
+        ? { timeout: this.globalRequestOptions.timeout }
+        : this.globalRequestOptions),
       url: url,
       method: method,
       headers: {

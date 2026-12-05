@@ -64,6 +64,7 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
    *
    * You do not need to call this, but if you call this before making any WS API requests,
    * it can accelerate the first request (by preparing the connection in advance).
+   * A rejected login rejects waiting requests and clears the login attempt so a later call can retry.
    */
   public connectWSAPI(wsKey: WSAPIWsKey, skipAuth?: boolean): Promise<unknown> {
     if (skipAuth) {
@@ -178,12 +179,19 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
     this.logger.trace(`sendWSAPIRequest(): assert "${wsKey}" is connected`);
 
     await this.assertIsConnected(wsKey);
+    const ws = this.getWsStore().getWs(wsKey);
 
     // Some commands don't require authentication.
     if (requestFlags?.authIsOptional !== true) {
       // this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey})...');
       await this.assertIsAuthenticated(wsKey);
       // this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
+    }
+
+    if (!this.isConnected(wsKey) || this.getWsStore().getWs(wsKey) !== ws) {
+      throw new Error(
+        `WS connection to "${wsKey}" closed before the request could be sent`,
+      );
     }
 
     const timestampBeforeAuth = Date.now();
@@ -225,9 +233,6 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
       );
     }
 
-    // Sign request
-    const signedEvent = await this.signWSAPIRequest(requestEvent);
-
     // Store deferred promise
     const promiseRef = getPromiseRefForWSAPIRequest(requestEvent);
 
@@ -235,39 +240,68 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
       TWSAPIResponse & { request: any }
     >(wsKey, promiseRef, false);
 
-    // Enrich returned promise with request context for easier debugging
-    deferredPromise.promise
-      ?.then((res) => {
-        if (!Array.isArray(res)) {
-          res.request = {
-            wsKey: wsKey,
-            ...signedEvent,
-          };
+    // Track the request before signing so close/auth failure can settle it immediately.
+    void this.signWSAPIRequest(requestEvent)
+      .then((signedEvent) => {
+        if (
+          this.getWsStore().getDeferredPromise(wsKey, promiseRef) !==
+            deferredPromise ||
+          this.getWsStore().getWs(wsKey) !== ws
+        ) {
+          return;
         }
+        // Enrich returned promise with request context for easier debugging
+        deferredPromise.promise
+          ?.then((res) => {
+            if (!Array.isArray(res)) {
+              res.request = {
+                wsKey: wsKey,
+                ...signedEvent,
+              };
+            }
 
-        return res;
+            return res;
+          })
+          .catch((e) => {
+            if (typeof e === 'string') {
+              this.logger.error('unexpcted string', { e });
+              return e;
+            }
+            e.request = {
+              wsKey: wsKey,
+              channel,
+              payload: signedEvent.payload,
+            };
+            // throw e;
+            return e;
+          });
+
+        // Send event
+        const throwExceptions = true;
+        this.tryWsSend(wsKey, JSON.stringify(signedEvent), throwExceptions);
+
+        this.logger.trace(
+          `sendWSAPIRequest(): sent "${channel}" event with promiseRef(${promiseRef})`,
+        );
       })
-      .catch((e) => {
-        if (typeof e === 'string') {
-          this.logger.error('unexpcted string', { e });
-          return e;
+      .catch((error) => {
+        if (
+          this.getWsStore().getDeferredPromise(wsKey, promiseRef) !==
+          deferredPromise
+        ) {
+          return;
         }
-        e.request = {
-          wsKey: wsKey,
-          channel,
-          payload: signedEvent.payload,
-        };
-        // throw e;
-        return e;
+        if (channel === 'spot.login' || channel === 'futures.login') {
+          this.rejectAuthentication(wsKey, error);
+        } else {
+          this.getWsStore().rejectDeferredPromise(
+            wsKey,
+            promiseRef,
+            error,
+            true,
+          );
+        }
       });
-
-    // Send event
-    const throwExceptions = true;
-    this.tryWsSend(wsKey, JSON.stringify(signedEvent), throwExceptions);
-
-    this.logger.trace(
-      `sendWSAPIRequest(): sent "${channel}" event with promiseRef(${promiseRef})`,
-    );
 
     // Return deferred promise, so caller can await this call
     return deferredPromise.promise!;
@@ -399,6 +433,13 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
 
         // WS API Exception
         if (isError) {
+          if (
+            eventChannel === 'spot.login' ||
+            eventChannel === 'futures.login'
+          ) {
+            this.rejectAuthentication(wsKey, parsed);
+          }
+
           try {
             this.getWsStore().rejectDeferredPromise(
               wsKey,

@@ -132,6 +132,11 @@ export interface GetSpotInsuranceHistoryReq {
   limit?: number;
 }
 
+export interface CancelAllSpotPriceTriggeredOrdersReq {
+  market?: string;
+  account?: 'normal' | 'margin' | 'cross_margin';
+}
+
 export interface GetSpotAutoOrdersReq {
   status: 'open' | 'finished';
   market?: string;
@@ -150,6 +155,8 @@ export interface SubmitSpotOrderReq {
   account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
   price?: string;
   time_in_force?: 'gtc' | 'ioc' | 'poc' | 'fok';
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+  rpi_taker_access?: boolean;
   iceberg?: string;
   auto_borrow?: boolean;
   auto_repay?: boolean;
