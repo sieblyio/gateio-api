@@ -201,10 +201,6 @@ export class WsStore<
       deferredPromise.reject = reject;
     });
 
-    // A close can reject this while its caller is still building/signing a request.
-    // Observe it immediately without changing the promise returned to callers.
-    deferredPromise.promise.catch(() => undefined);
-
     const deferredPromiseStore = storeForKey.deferredPromiseStore;
 
     deferredPromiseStore[promiseRef] = deferredPromise;
@@ -273,9 +269,9 @@ export class WsStore<
     }
   }
 
-  rejectAllDeferredPromises(wsKey: WsKey, reason: string | Error): void {
+  rejectAllDeferredPromises(wsKey: WsKey, reason: string): void {
     const storeForKey = this.get(wsKey);
-    const deferredPromiseStore = storeForKey?.deferredPromiseStore;
+    const deferredPromiseStore = storeForKey.deferredPromiseStore;
     if (!storeForKey || !deferredPromiseStore) {
       return;
     }
