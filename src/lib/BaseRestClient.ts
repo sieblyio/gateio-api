@@ -12,6 +12,7 @@ import { neverGuard } from './misc-util.js';
 import {
   assertCustomFetchFnParamsSupported,
   CHANNEL_ID,
+  CustomFetchFnResult,
   getRestBaseUrl,
   RestClientOptions,
   sendCustomFetchFn,
@@ -162,11 +163,14 @@ export abstract class BaseRestClient {
       ...restClientOptions,
     };
 
+    const hasCustomFetchFn = typeof this.options.customFetchFn === 'function';
     this.globalRequestOptions = {
       /** in ms == 5 minutes by default */
       timeout: 1000 * 60 * 5,
       /** inject custom rquest options based on axios specs - see axios docs for more guidance on AxiosRequestConfig: https://github.com/axios/axios#request-config */
-      ...networkOptions,
+      ...(hasCustomFetchFn
+        ? { timeout: networkOptions.timeout ?? 1000 * 60 * 5 }
+        : networkOptions),
       headers: {
         'Content-Type': 'application/json',
         'X-Gate-Channel-Id': CHANNEL_ID,
@@ -178,10 +182,7 @@ export abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (
-      this.options.keepAlive &&
-      typeof this.options.customFetchFn !== 'function'
-    ) {
+    if (this.options.keepAlive && !hasCustomFetchFn) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | https.Agent
@@ -312,14 +313,25 @@ export abstract class BaseRestClient {
       console.log('full request: ', options);
     }
 
-    let responsePromise;
+    let request: Promise<CustomFetchFnResult | AxiosResponse>;
     if (typeof this.options.customFetchFn === 'function') {
-      // Await fetch outside the parsing chain so caller-thrown errors stay intact.
       const fetchFn = this.options.customFetchFn;
+      const headers: AxiosRequestConfig['headers'] = { ...options.headers };
+      if (
+        options.data !== undefined &&
+        !Object.entries(headers).some(
+          ([key, value]) =>
+            key.toLowerCase() === 'content-type' && value != null,
+        )
+      ) {
+        headers['content-type'] = 'application/json';
+      }
+
+      // Await fetch outside the parsing catch so caller-supplied errors retain identity.
       const response = await sendCustomFetchFn(fetchFn, {
         url: axios.getUri({ url: options.url, params: options.params }),
         method: options.method,
-        headers: options.headers,
+        headers,
         data: options.data,
         timeout: options.timeout,
       });
@@ -332,11 +344,11 @@ export abstract class BaseRestClient {
           options,
         );
       }
-      responsePromise = Promise.resolve(response);
+      request = Promise.resolve(response);
     } else {
-      responsePromise = axios(options);
+      request = axios(options);
     }
-    return responsePromise
+    return request
       .then((response) => {
         // See: https://www.gate.io/docs/developers/apiv4/en/#return-format
         if (response.status >= 200 && response.status <= 204) {
@@ -362,9 +374,9 @@ export abstract class BaseRestClient {
       throw e;
     }
 
-    // Something happened in setting up the request that triggered an error
+    // Something happened in setting up the request that triggered an Error
     if (!e.response) {
-      if (!e.request) {
+      if (!e.request && e.message) {
         throw e.message;
       }
 
@@ -574,9 +586,7 @@ export abstract class BaseRestClient {
     isPublicApi?: boolean,
   ): Promise<AxiosRequestConfig> {
     const options: AxiosRequestConfig = {
-      ...(typeof this.options.customFetchFn === 'function'
-        ? { timeout: this.globalRequestOptions.timeout }
-        : this.globalRequestOptions),
+      ...this.globalRequestOptions,
       url: url,
       method: method,
       headers: {
