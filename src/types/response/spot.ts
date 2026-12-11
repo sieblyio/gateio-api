@@ -32,6 +32,11 @@ export interface SpotCurrency {
   chains: SpotCurrencyChain[];
   /** Asset categories (e.g. stocks, metals, indices, forex, commodities). */
   category?: string[];
+  tokenized_security_info?: {
+    underlying?: string;
+    /** Latest split multiplier; only present for stock tokens that have undergone a split */
+    current_multiplier?: string;
+  };
 }
 
 export interface SpotTicker {
@@ -224,8 +229,11 @@ export interface SpotInsuranceHistory {
 
 export interface SpotPriceTriggeredOrder {
   trigger: {
+    /** Threshold used by the trigger condition. */
     price: string;
+    /** Compares the market price against `price`: fires when market price >= or <= the threshold. */
     rule: '>=' | '<=';
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
     expiration?: number;
   };
   put: {

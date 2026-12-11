@@ -292,6 +292,31 @@ ws.on('update', (data) => console.log(data));
 ws.subscribe({ topic: 'spot.tickers', payload: ['BTC_USDT'] }, 'spotV4');
 ```
 
+## Edge runtimes / native fetch (optional)
+
+Pass `customFetchFn` to use native fetch or your own fetcher for REST requests:
+
+```ts
+const client = new RestClient({ apiKey, apiSecret, customFetchFn: fetch });
+
+// Cloudflare Workers with a service binding / egress fetcher:
+const workerClient = new RestClient({
+  apiKey,
+  apiSecret,
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+Axios remains the default. In fetch mode, axios networking options (the second
+constructor argument), adapters, agents and interceptors are ignored, except
+`timeout`, which uses `AbortSignal.timeout()` when available. A wrapper can add
+options such as `cache: 'no-store'` or its own signal. Response values and parsed
+API errors retain their usual shape; errors thrown by your fetcher are returned
+unchanged. Binary and multipart uploads require the default axios transport.
+Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
+The structural types `CustomFetch`, `CustomFetchRequestInit` and
+`CustomFetchResponse` are exported from the package.
+
 ## WebSockets
 
 All WebSocket functionality is supported via the unified `WebsocketClient`. This client handles all Gate.com WebSocket streams with automatic connection management and reconnection.

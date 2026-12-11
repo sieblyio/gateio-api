@@ -25,6 +25,7 @@ export interface CreateCrossExTransferReq {
 
 export interface GetCrossExTransferHistoryReq {
   coin?: string; // Query by specified currency name
+  status?: 'PENDING' | 'SUCCESS' | 'FAIL';
   order_id?: string; // Supports querying by the order ID returned when creating an order (tx_id), as well as a user-defined custom ID specified at creation (text)
   from?: number; // Start timestamp for the query
   to?: number; // End timestamp for the query, defaults to current time if not specified
@@ -154,7 +155,10 @@ export interface GetCrossExHistoryOrdersReq {
   symbol?: string;
   from?: number; // Start Millisecond Timestamp
   to?: number; // End Millisecond Timestamp
-  /** Comma-separated: COMMON, LIQ, REDUCE, ADL, SETTLEMENT */
+  /** Exact platform order ID; when text is also supplied, both must match */
+  order_id?: string;
+  text?: string; // Exact client order ID
+  /** Comma-separated: COMMON, LIQ, REDUCE, ADL, SETTLEMENT, REBASE */
   attributes?: string;
 }
 
@@ -187,6 +191,7 @@ export interface GetCrossExHistoryTradesReq {
   page?: number; // Page number
   limit?: number; // Maximum number returned by list, max 1000
   symbol?: string;
+  order_id?: string; // Platform order ID
   from?: number; // Start Millisecond Timestamp
   to?: number; // End Millisecond Timestamp
 }
