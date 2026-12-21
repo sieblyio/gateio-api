@@ -204,6 +204,7 @@ import {
   GetOTCBankSupplementChecklistReq,
   GetOTCFiatOrderDetailReq,
   GetOTCFiatOrderListReq,
+  GetOTCStablecoinOrderDetailReq,
   GetOTCStablecoinOrderListReq,
   MarkOTCOrderAsPaidReq,
   OTCBankIdReq,
@@ -526,6 +527,7 @@ import {
   GetOTCBankSupplementChecklistResp,
   GetOTCFiatOrderDetailResp,
   GetOTCFiatOrderListResp,
+  GetOTCStablecoinOrderDetailResp,
   GetOTCStablecoinOrderListResp,
   MarkOTCOrderAsPaidResp,
   OTCActionResp,
@@ -5786,6 +5788,19 @@ export class RestClient extends BaseRestClient {
     params?: GetOTCStablecoinOrderListReq,
   ): Promise<GetOTCStablecoinOrderListResp> {
     return this.getPrivate('/otc/stable_coin/order/list', params);
+  }
+
+  /**
+   * Stablecoin order details
+   *
+   * @param params Order ID from the stablecoin order list
+   * @returns Promise with details for one online stablecoin order
+   */
+  getOTCStablecoinOrderDetail(
+    params: GetOTCStablecoinOrderDetailReq,
+  ): Promise<GetOTCStablecoinOrderDetailResp> {
+    // This endpoint returns business code 0 on success.
+    return this.getPrivate('/otc/stable_coin/order/detail', params, 0);
   }
 
   /**

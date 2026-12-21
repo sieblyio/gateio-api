@@ -34,6 +34,10 @@ export interface SpotCurrency {
   category?: string[];
   tokenized_security_info?: {
     underlying?: string;
+    /** ISIN of the underlying stock */
+    isin?: string;
+    /** ISIN of the stock token */
+    token_isin?: string;
     /** Latest split multiplier; only present for stock tokens that have undergone a split */
     current_multiplier?: string;
   };

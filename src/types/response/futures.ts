@@ -375,6 +375,7 @@ export interface FuturesAutoDeleveragingHistoryRecord {
 export interface DeleteFuturesBatchOrdersResp {
   user_id: number;
   id: string;
+  contract?: string;
   succeeded: boolean;
   message: string;
 }

@@ -237,10 +237,20 @@ export abstract class BaseRestClient {
     return this._call('POST', endpoint, params, isPublicAPI);
   }
 
-  protected getPrivate(endpoint: string, params?: object) {
+  protected getPrivate(
+    endpoint: string,
+    params?: object,
+    successCode?: number,
+  ) {
     const isPublicAPI = false;
     // GET only supports params in the query string
-    return this._call('GET', endpoint, { query: params }, isPublicAPI);
+    return this._call(
+      'GET',
+      endpoint,
+      { query: params },
+      isPublicAPI,
+      successCode,
+    );
   }
 
   protected postPrivate(endpoint: string, params?: ParamsInQueryBodyOrHeader) {
@@ -290,6 +300,7 @@ export abstract class BaseRestClient {
     endpoint: string,
     params?: ParamsInQueryBodyOrHeader,
     isPublicApi?: boolean,
+    successCode = 1000,
   ): Promise<any> {
     // Sanity check to make sure it's only ever prefixed by one forward slash
     const requestUrl = [this.baseUrl, endpoint].join(
@@ -355,7 +366,7 @@ export abstract class BaseRestClient {
           // Throw API rejections by parsing the response code from the body
           if (
             typeof response.data?.code === 'number' &&
-            response.data?.code !== 1000
+            response.data.code !== successCode
           ) {
             throw { response };
           }
