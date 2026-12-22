@@ -294,7 +294,7 @@ export class WebsocketClient extends BaseWebsocketClient<WsKey> {
     return baseUrl;
   }
 
-  protected sendPingEvent(wsKey: WsKey) {
+  protected sendPingEvent(wsKey: WsKey): void {
     let pingChannel: WsRequestPing['channel'];
 
     switch (wsKey) {
