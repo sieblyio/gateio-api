@@ -169,6 +169,7 @@ webpack/
 .nvmrc
 .prettierrc
 jest.config.ts
+jsr.json
 LICENSE.md
 package.json
 postBuild.sh
@@ -4327,7 +4328,7 @@ File: examples/gateio-examples-nodejs.md
 This page collects short, copy-ready examples for `gateio-api`, the Node.js, JavaScript and TypeScript SDK for the Gate.com (formerly Gate.io) API v4: Spot and Margin REST, USDT and BTC perpetual futures, WebSocket streams and the WebSocket API. Each snippet is a complete file. Runnable versions live in [examples/Rest](./Rest/) and [examples/Websocket](./Websocket/), and there is one small example per endpoint in [examples/apidoc](./apidoc/).
 
 - [Gate API v4 documentation](https://www.gate.com/docs/developers/apiv4/en/) - official Gate API docs
-- [SDK docs](https://docs.siebly.com/gateio/) - guides and the full API reference
+- [SDK docs](https://sieblyio.github.io/docs/gateio/) - guides and the full API reference
 - [JavaScript tutorial](https://siebly.io/sdk/gate/javascript/tutorial) - a longer walkthrough
 
 ## Installation
@@ -4940,7 +4941,7 @@ try {
 ## Links
 
 - [Siebly Gate JavaScript SDK page](https://siebly.io/sdk/gate/javascript)
-- [SDK docs and API reference](https://docs.siebly.com/gateio/)
+- [SDK docs and API reference](https://sieblyio.github.io/docs/gateio/)
 - [Endpoint function list](../docs/endpointFunctionList.md)
 - [npm: gateio-api](https://www.npmjs.com/package/gateio-api)
 
@@ -5451,6 +5452,173 @@ export interface GetEarnFixedTermHistoryReq {
 type: '1' | '2' | '3' | '4'; // 1 subscribe, 2 redeem, 3 interest, 4 bonus
 
 ================
+File: src/types/request/p2pMerchant.ts
+================
+/** P2P Merchant API request types */
+⋮----
+export interface P2PMerchantGetCounterpartyUserInfoReq {
+  biz_uid: string;
+}
+⋮----
+export interface P2PMerchantGetMyselfPaymentReq {
+  fiat?: string;
+}
+⋮----
+export interface P2PMerchantGetPendingTransactionListReq {
+  crypto_currency: string;
+  fiat_currency: string;
+  order_tab?: string;
+  select_type?: string;
+  status?: string;
+  txid?: number;
+  start_time?: number;
+  end_time?: number;
+}
+⋮----
+export interface P2PMerchantGetCompletedTransactionListReq {
+  crypto_currency: string;
+  fiat_currency: string;
+  select_type?: string;
+  status?: string;
+  txid?: number;
+  start_time?: number;
+  end_time?: number;
+  query_dispute?: number;
+  page?: number;
+  per_page?: number;
+}
+⋮----
+export interface P2PMerchantGetTransactionDetailsReq {
+  txid: number;
+  channel?: string;
+}
+⋮----
+export interface P2PMerchantConfirmPaymentReq {
+  trade_id: string;
+  payment_method: string;
+}
+⋮----
+export interface P2PMerchantConfirmReceiptReq {
+  trade_id: string;
+}
+⋮----
+export interface P2PMerchantCancelTransactionReq {
+  trade_id: string;
+  reason_id?: string;
+  reason_memo?: string;
+}
+⋮----
+export interface P2PMerchantPlaceBizPushOrderReq {
+  currencyType: string;
+  exchangeType: string;
+  type: string;
+  unitPrice: string;
+  number: string;
+  payType: string;
+  minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+  maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+  pay_type_json?: string;
+  rateFixed?: string;
+  oid?: string;
+  tierLimit?: string;
+  verifiedLimit?: string;
+  regTimeLimit?: string;
+  advertisersLimit?: string;
+  hide_payment?: string;
+  expire_min?: string;
+  trade_tips?: string;
+  auto_reply?: string;
+  min_completed_limit?: string;
+  max_completed_limit?: string;
+  completed_rate_limit?: string;
+  user_country_limit?: string;
+  user_order_limit?: string;
+  rateReferenceId?: string;
+  rateOffset?: string;
+  float_trend?: string;
+  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
+  fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
+  fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
+  polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
+}
+⋮----
+minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
+⋮----
+limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
+fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
+fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
+polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
+⋮----
+/** POST /p2p/merchant/account/set_merchant_work_hours — v4.106.96 */
+export interface P2PMerchantSetMerchantWorkHoursReq {
+  work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
+  cycle_type?: string;
+  day_of_week?: string;
+  time_zone?: string; // UTC offset -12 to +14
+  start_time?: string;
+  end_time?: string;
+}
+⋮----
+work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
+⋮----
+time_zone?: string; // UTC offset -12 to +14
+⋮----
+export interface P2PMerchantAdsUpdateStatusReq {
+  adv_no: number;
+  adv_status: 1 | 3 | 4;
+  /** Optional query param */
+  trade_type?: string;
+}
+⋮----
+/** Optional query param */
+⋮----
+export interface P2PMerchantAdsDetailReq {
+  adv_no: string;
+}
+⋮----
+export interface P2PMerchantMyAdsListReq {
+  asset?: string;
+  fiat_unit?: string;
+  trade_type?: string;
+}
+⋮----
+export interface P2PMerchantGetAdsListReq {
+  asset: string;
+  fiat_unit: string;
+  trade_type: string;
+}
+⋮----
+export interface P2PMerchantGetChatsListReq {
+  txid: number;
+  lastreceived?: number;
+  firstreceived?: number;
+}
+⋮----
+export interface P2PMerchantSendChatMessageReq {
+  txid: number;
+  message: string;
+  /** 0=Text, 1=File (video or image). Default 0 */
+  type?: 0 | 1;
+}
+⋮----
+/** 0=Text, 1=File (video or image). Default 0 */
+⋮----
+export interface P2PMerchantUploadChatFileReq {
+  image_content_type: string;
+  base64_img: string;
+}
+⋮----
+export interface P2PMerchantPreUploadChatFileReq {
+  content_type:
+    | 'image/jpeg'
+    | 'image/jpg'
+    | 'image/png'
+    | 'image/webp'
+    | 'video/mp4';
+}
+
+================
 File: src/types/request/stockOptions.ts
 ================
 /** Stock Options API request types */
@@ -5597,6 +5765,116 @@ export interface GetStockOptionOrderHistoryReq {
 /** Page number, defaults to 1 */
 ⋮----
 /** Records per page, defaults to 100, maximum 100 */
+
+================
+File: src/types/request/unified.ts
+================
+export interface SubmitUnifiedBorrowOrRepayReq {
+  currency: string;
+  type: 'borrow' | 'repay';
+  amount: string;
+  repaid_all?: boolean;
+  text?: string;
+}
+⋮----
+export interface GetUnifiedLoansReq {
+  currency?: string;
+  page?: number;
+  limit?: number;
+  type?: 'platform' | 'margin';
+}
+⋮----
+export interface GetUnifiedLoanRecordsReq {
+  type?: 'borrow' | 'repay';
+  currency?: string;
+  page?: number;
+  limit?: number;
+}
+export interface GetUnifiedInterestRecordsReq {
+  currency?: string;
+  page?: number;
+  limit?: number;
+  from?: number;
+  to?: number;
+  type?: 'platform' | 'margin';
+}
+⋮----
+export interface SetUnifiedAccountModeReq {
+  mode: 'classic' | 'multi_currency' | 'portfolio' | 'single_currency';
+  settings?: {
+    usdt_futures?: boolean;
+    spot_hedge?: boolean;
+    use_funding?: boolean;
+    options?: boolean;
+  };
+}
+⋮----
+export interface PortfolioMarginCalculatorReq {
+  spot_balances?: {
+    currency: string;
+    equity: string;
+  }[];
+  spot_orders?: {
+    currency_pairs: string;
+    order_price: string;
+    count?: string;
+    left: string;
+    type: 'sell' | 'buy';
+  }[];
+  futures_positions?: {
+    contract: string;
+    size: string;
+  }[];
+  futures_orders?: {
+    contract: string;
+    size: string;
+    left: string;
+  }[];
+  options_positions?: {
+    options_name: string;
+    size: string;
+  }[];
+  options_orders?: {
+    options_name: string;
+    size: string;
+    left: string;
+  }[];
+  spot_hedge?: boolean;
+}
+⋮----
+export interface GetUnifiedHistoryLendingRateReq {
+  currency: string;
+  tier?: string;
+  page?: number;
+  limit?: number;
+}
+⋮----
+export interface SubmitUnifiedLoanRepayReq {
+  currency: string;
+  amount: string;
+  currency_pair?: string;
+}
+⋮----
+export interface SetUnifiedCollateralCurrenciesReq {
+  collateral_type?: 0 | 1;
+  enable_list?: string[];
+  disable_list?: string[];
+}
+⋮----
+export interface CreateQuickRepaymentReq {
+  debt_currencies: string[];
+  available_currencies: string[];
+}
+⋮----
+/** POST /unified/delta_neutral — v4.106.97 */
+export interface SetUnifiedDeltaNeutralReq {
+  enabled: boolean;
+}
+⋮----
+/** POST /unified/leverage/user_setting — set leverage for all borrowed currencies */
+export interface SetUserLeverageReq {
+  leverage?: string;
+}
 
 ================
 File: src/types/response/announcement.ts
@@ -6257,6 +6535,274 @@ trigger_time_ms: number; // Trigger freeze time in milliseconds, 0 means no free
 frozen_until_ms: number; // Unfreeze time in milliseconds, if no frozen period is configured, no unfreeze time after freeze is triggered
 
 ================
+File: src/types/response/p2pMerchant.ts
+================
+/** P2P Merchant API response types */
+⋮----
+export interface P2PMerchantApiResp<T> {
+  timestamp: number;
+  method: string;
+  code: number;
+  message: string;
+  data: T;
+  version: string;
+}
+⋮----
+export interface P2PMerchantPreUploadChatFileData {
+  /** Direct upload URL; credentials expire after 45 minutes */
+  url?: string;
+  /** Submit all signed form fields unchanged, with the file field last */
+  fields?: Record<string, string>;
+  /** After a successful upload, send this as message with type=1 */
+  file_key?: string;
+}
+⋮----
+/** Direct upload URL; credentials expire after 45 minutes */
+⋮----
+/** Submit all signed form fields unchanged, with the file field last */
+⋮----
+/** After a successful upload, send this as message with type=1 */
+⋮----
+export interface P2PMerchantUserInfo {
+  is_self?: boolean;
+  user_timest?: string;
+  counterparties_num?: number;
+  email_verified?: string;
+  verified?: string;
+  has_phone?: string;
+  user_name?: string;
+  user_note?: string;
+  complete_transactions?: string;
+  paid_transactions?: string;
+  accepted_transactions?: string;
+  transactions_used_time?: string;
+  cancelled_used_time_month?: string;
+  complete_transactions_month?: string;
+  complete_rate_month?: number;
+  orders_buy_rate_month?: number;
+  is_black?: number;
+  is_follow?: number;
+  have_traded?: number;
+  biz_uid?: string;
+  blue_vip?: number;
+  work_status?: number;
+  registration_days?: number;
+  first_trade_days?: number;
+  need_replenish?: number;
+  merchant_info?: { type?: string; market?: string };
+  online_status?: number;
+  work_hours?: Record<string, unknown> | null;
+  transactions_month?: number;
+  transactions_all?: number;
+  trade_versatile?: boolean;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantCounterpartyUserInfo {
+  user_timest?: string;
+  email_verified?: string;
+  verified?: string;
+  has_phone?: string;
+  user_name?: string;
+  user_note?: string;
+  complete_transactions?: string;
+  paid_transactions?: string;
+  accepted_transactions?: string;
+  transactions_used_time?: string;
+  cancelled_used_time_month?: string;
+  complete_transactions_month?: string;
+  complete_rate_month?: number;
+  is_follow?: number;
+  have_traded?: number;
+  biz_uid?: string;
+  registration_days?: number;
+  first_trade_days?: number;
+  trade_versatile?: boolean;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantPaymentMethod {
+  pay_type: string;
+  pay_name: string;
+  ids: number[];
+  list: Record<string, unknown>[];
+}
+⋮----
+export interface P2PMerchantTransactionListItem {
+  type_buy?: number;
+  timest?: string;
+  timest_expire?: string;
+  type?: string;
+  trade_type?: string;
+  timestamp?: number;
+  rate?: string;
+  amount?: string;
+  total?: string;
+  txid?: number;
+  status?: string;
+  order_status?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantTransactionListData {
+  list: P2PMerchantTransactionListItem[];
+  trans_time?: { od_time?: number }[];
+  count: number;
+  exported_num: number;
+}
+⋮----
+export interface P2PMerchantTransactionDetails {
+  is_sell?: number;
+  txid?: number;
+  orderid?: number;
+  timest?: number;
+  last_pay_time?: number;
+  remain_pay_time?: number;
+  currencyType?: string;
+  want_type?: string;
+  rate?: string;
+  amount?: string;
+  total?: string;
+  status?: string;
+  state?: string;
+  its_uid?: string;
+  its_nickname?: string;
+  its_realname?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantAdsDetail {
+  rate?: string;
+  type?: string;
+  amount?: string;
+  min_amount?: string;
+  max_amount?: string;
+  fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
+  fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
+  minFiatAmount?: string; // v4.106.102
+  maxFiatAmount?: string; // v4.106.102
+  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
+  limitBasisText?: string; // v4.106.102
+  polymarket_limit?: string; // v4.106.102
+  total?: string;
+  orderid?: number;
+  timestamp?: number;
+  currencyType?: string;
+  want_type?: string;
+  status?: string;
+  [key: string]: unknown;
+}
+⋮----
+fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
+fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
+minFiatAmount?: string; // v4.106.102
+maxFiatAmount?: string; // v4.106.102
+limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
+limitBasisText?: string; // v4.106.102
+polymarket_limit?: string; // v4.106.102
+⋮----
+export interface P2PMerchantMyAdsListItem {
+  type?: string;
+  rate?: string;
+  amount?: string;
+  total?: string;
+  id?: string;
+  status?: string;
+  currencyType?: string;
+  want_type?: string;
+  fiat_min_amount?: string; // v4.106.102
+  fiat_max_amount?: string; // v4.106.102
+  limit_basis?: string; // v4.106.103
+  limit_basis_text?: string; // v4.106.103
+  [key: string]: unknown;
+}
+⋮----
+fiat_min_amount?: string; // v4.106.102
+fiat_max_amount?: string; // v4.106.102
+limit_basis?: string; // v4.106.103
+limit_basis_text?: string; // v4.106.103
+⋮----
+export interface P2PMerchantMyAdsListData {
+  lists: P2PMerchantMyAdsListItem[];
+}
+⋮----
+export interface P2PMerchantAdsListItem {
+  index?: number;
+  asset?: string;
+  fiat_unit?: string;
+  adv_no?: number;
+  price?: string;
+  max_single_trans_amount?: string;
+  min_single_trans_amount?: string;
+  nick_name?: string;
+  surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
+  trade_methods?: string[]; // v4.106.103: Supported payment methods list
+  fiat_min_amount?: string; // v4.106.103
+  fiat_max_amount?: string; // v4.106.103
+  limit_basis?: string; // v4.106.103
+  limit_basis_text?: string; // v4.106.103
+}
+⋮----
+surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
+trade_methods?: string[]; // v4.106.103: Supported payment methods list
+fiat_min_amount?: string; // v4.106.103
+fiat_max_amount?: string; // v4.106.103
+limit_basis?: string; // v4.106.103
+limit_basis_text?: string; // v4.106.103
+⋮----
+export interface P2PMerchantChatMessage {
+  is_sell?: number;
+  msg_type?: number;
+  msg?: string;
+  username?: string;
+  uid?: string;
+  timest?: number;
+  type?: number;
+  pic?: string;
+  file_key?: string;
+  file_type?: string;
+  width?: string;
+  height?: string;
+  msg_obj?: Record<string, unknown>;
+  risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
+  toast_msg?: string; // v4.106.96
+  [key: string]: unknown;
+}
+⋮----
+risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
+toast_msg?: string; // v4.106.96
+⋮----
+/** v4.106.96: Risk control response when place_biz_push_order hits off-platform diversion check */
+export interface P2PMerchantPlaceOrderRiskData {
+  risk_code?: string;
+  risk_event?: {
+    type?: string;
+    title?: string;
+    msg?: string;
+    action?: string;
+    content_risk_type?: string;
+    trade_tips?: string;
+    auto_reply?: string;
+  };
+}
+⋮----
+/** v4.106.96: send_chat_message risk fields in data */
+export interface P2PMerchantSendChatMessageData {
+  risk_type?: number;
+  toast_msg?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface P2PMerchantChatsListData {
+  messages: P2PMerchantChatMessage[];
+  has_history?: boolean;
+  txid?: number;
+  SRVTM?: number;
+  order_status?: string;
+  memo?: string;
+}
+
+================
 File: src/types/response/stockOptions.ts
 ================
 /** Stock Options API response types */
@@ -6539,854 +7085,6 @@ export interface StockOptionOrderHistoryItem {
 /** 1 sell, 2 buy */
 ⋮----
 /** 3 filled, 4 cancelled, 5 rejected */
-
-================
-File: src/types/websockets/events.ts
-================
-export interface WsDataEvent<TData = any, TWSKey = string> {
-  data: TData;
-  table: string;
-  wsKey: TWSKey;
-}
-⋮----
-interface WsSpotOrderBookLevels {
-  /** Update time in milliseconds */
-  t: number;
-  /** Update time in microseconds, when requested */
-  t_us?: number;
-  /** Present and true for a full snapshot */
-  full?: boolean;
-  /** Last update ID */
-  u: number;
-  /** Ask levels as [price, amount] pairs */
-  a: [string, string][];
-  /** Bid levels as [price, amount] pairs */
-  b: [string, string][];
-}
-⋮----
-/** Update time in milliseconds */
-⋮----
-/** Update time in microseconds, when requested */
-⋮----
-/** Present and true for a full snapshot */
-⋮----
-/** Last update ID */
-⋮----
-/** Ask levels as [price, amount] pairs */
-⋮----
-/** Bid levels as [price, amount] pairs */
-⋮----
-/** Result of a `spot.obu` push. */
-export interface WsSpotObuUpdate extends WsSpotOrderBookLevels {
-  /** Depth stream name, e.g. `ob.BTC_USDT.50` */
-  s: string;
-  /** First update ID, omitted from full snapshots */
-  U?: number;
-}
-⋮----
-/** Depth stream name, e.g. `ob.BTC_USDT.50` */
-⋮----
-/** First update ID, omitted from full snapshots */
-⋮----
-/** Result of a `spot.order_book_update` push. */
-export interface WsSpotOrderBookUpdate extends WsSpotOrderBookLevels {
-  /** Currency pair */
-  s: string;
-  /** First update ID */
-  U: number;
-  /** Depth level */
-  l?: string;
-  e?: string;
-  /** Update time in seconds */
-  E?: number;
-}
-⋮----
-/** Currency pair */
-⋮----
-/** First update ID */
-⋮----
-/** Depth level */
-⋮----
-/** Update time in seconds */
-
-================
-File: webpack/webpack.config.cjs
-================
-function generateConfig(name)
-⋮----
-// Add '.ts' and '.tsx' as resolvable extensions.
-⋮----
-// Node.js core modules not available in browsers
-// The REST client's https.Agent (for keepAlive) is Node.js-only and won't work in browsers
-⋮----
-// Code is already transpiled from TypeScript, no additional loaders needed
-
-================
-File: .gitignore
-================
-!.gitkeep
-.DS_STORE
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
-pids
-*.pid
-*.seed
-*.pid.lock
-node_modules/
-.npm
-.eslintcache
-.node_repl_history
-*.tgz
-.yarn-integrity
-.env
-.env.test
-.cache
-bundleReport.html
-.history/
-dist
-coverage
-localtest.sh
-repomix.sh
-doc
-examples/ignored/
-
-ws-private-spot-wsapi-performance.ts
-ws-private-perp-futures-wsapi-readonly.ts
-privatetest.ts
-
-privaterepotracker
-restClientRegex.ts
-
-testfile.ts
-
-================
-File: .npmrc
-================
-min-release-age=30
-save-exact=true
-
-================
-File: src/lib/websocket/WsStore.ts
-================
-import WebSocket from 'isomorphic-ws';
-⋮----
-import { DefaultLogger } from '../logger.js';
-import {
-  DeferredPromise,
-  WSConnectedResult,
-  WsConnectionStateEnum,
-  WsStoredState,
-} from './WsStore.types.js';
-⋮----
-/**
- * Simple comparison of two objects, recursive for nested objects
- */
-export function isDeepObjectMatch(object1: unknown, object2: unknown): boolean
-⋮----
-type DeferredPromiseRef =
-  (typeof DEFERRED_PROMISE_REF)[keyof typeof DEFERRED_PROMISE_REF];
-⋮----
-export class WsStore<
-WsKey extends string,
-⋮----
-constructor(logger: DefaultLogger)
-⋮----
-/** Get WS stored state for key, optionally create if missing */
-get(
-    key: WsKey,
-    createIfMissing?: true,
-  ): WsStoredState<TWSTopicSubscribeEventArgs>;
-⋮----
-get(
-    key: WsKey,
-    createIfMissing?: false,
-  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined;
-⋮----
-get(
-    key: WsKey,
-    createIfMissing?: boolean,
-  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
-⋮----
-getKeys(): WsKey[]
-⋮----
-create(key: WsKey): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
-⋮----
-delete(key: WsKey): void
-⋮----
-// TODO: should we allow this at all? Perhaps block this from happening...
-⋮----
-/* connection websocket */
-⋮----
-hasExistingActiveConnection(key: WsKey): boolean
-⋮----
-getWs(key: WsKey): WebSocket | undefined
-⋮----
-setWs(key: WsKey, wsConnection: WebSocket): WebSocket
-⋮----
-/**
-   * deferred promises
-   */
-⋮----
-getDeferredPromise<TSuccessResult = any>(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-  ): DeferredPromise<TSuccessResult> | undefined
-⋮----
-createDeferredPromise<TSuccessResult = any>(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-    throwIfExists: boolean,
-  ): DeferredPromise<TSuccessResult>
-⋮----
-// console.log('existing promise');
-⋮----
-// console.log('create promise');
-⋮----
-// TODO: Once stable, use Promise.withResolvers in future
-⋮----
-resolveDeferredPromise(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-    value: unknown,
-    removeAfter: boolean,
-  ): void
-⋮----
-rejectDeferredPromise(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-    value: unknown,
-    removeAfter: boolean,
-  ): void
-⋮----
-removeDeferredPromise(
-    wsKey: WsKey,
-    promiseRef: string | DeferredPromiseRef,
-  ): void
-⋮----
-// Just in case it's pending
-⋮----
-rejectAllDeferredPromises(wsKey: WsKey, reason: string): void
-⋮----
-// Skip reserved keys, such as the connection promise
-⋮----
-/** Get promise designed to track a connection attempt in progress. Resolves once connected. */
-getConnectionInProgressPromise(
-    wsKey: WsKey,
-  ): DeferredPromise<WSConnectedResult> | undefined
-⋮----
-getAuthenticationInProgressPromise(
-    wsKey: WsKey,
-  ): DeferredPromise<WSConnectedResult & { event: any }> | undefined
-⋮----
-/**
-   * Create a deferred promise designed to track a connection attempt in progress.
-   *
-   * Will throw if existing promise is found.
-   */
-createConnectionInProgressPromise(
-    wsKey: WsKey,
-    throwIfExists: boolean,
-  ): DeferredPromise<WSConnectedResult>
-⋮----
-createAuthenticationInProgressPromise(
-    wsKey: WsKey,
-    throwIfExists: boolean,
-  ): DeferredPromise<WSConnectedResult & { event: any }>
-⋮----
-/** Remove promise designed to track a connection attempt in progress */
-removeConnectingInProgressPromise(wsKey: WsKey): void
-⋮----
-removeAuthenticationInProgressPromise(wsKey: WsKey): void
-⋮----
-/* connection state */
-⋮----
-isWsOpen(key: WsKey): boolean
-⋮----
-getConnectionState(key: WsKey): WsConnectionStateEnum
-⋮----
-setConnectionState(key: WsKey, state: WsConnectionStateEnum)
-⋮----
-isConnectionState(key: WsKey, state: WsConnectionStateEnum): boolean
-⋮----
-/**
-   * Check if we're currently in the process of opening a connection for any reason. Safer than only checking "CONNECTING" as the state
-   * @param key
-   * @returns
-   */
-isConnectionAttemptInProgress(key: WsKey): boolean
-⋮----
-const stateChangeTimeout = 15000; // allow a max 15 second timeout since the last state change before assuming stuck;
-⋮----
-/* subscribed topics */
-⋮----
-getTopics(key: WsKey): Set<TWSTopicSubscribeEventArgs>
-⋮----
-getTopicsByKey(): Record<string, Set<TWSTopicSubscribeEventArgs>>
-⋮----
-/**
-   * Find matching "topic" request from the store
-   * @param key
-   * @param topic
-   * @returns
-   */
-getMatchingTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
-⋮----
-addTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
-⋮----
-// Check for duplicate topic. If already tracked, don't store this one
-⋮----
-deleteTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs)
-⋮----
-// Check if we're subscribed to a topic like this
-
-================
-File: src/types/request/p2pMerchant.ts
-================
-/** P2P Merchant API request types */
-⋮----
-export interface P2PMerchantGetCounterpartyUserInfoReq {
-  biz_uid: string;
-}
-⋮----
-export interface P2PMerchantGetMyselfPaymentReq {
-  fiat?: string;
-}
-⋮----
-export interface P2PMerchantGetPendingTransactionListReq {
-  crypto_currency: string;
-  fiat_currency: string;
-  order_tab?: string;
-  select_type?: string;
-  status?: string;
-  txid?: number;
-  start_time?: number;
-  end_time?: number;
-}
-⋮----
-export interface P2PMerchantGetCompletedTransactionListReq {
-  crypto_currency: string;
-  fiat_currency: string;
-  select_type?: string;
-  status?: string;
-  txid?: number;
-  start_time?: number;
-  end_time?: number;
-  query_dispute?: number;
-  page?: number;
-  per_page?: number;
-}
-⋮----
-export interface P2PMerchantGetTransactionDetailsReq {
-  txid: number;
-  channel?: string;
-}
-⋮----
-export interface P2PMerchantConfirmPaymentReq {
-  trade_id: string;
-  payment_method: string;
-}
-⋮----
-export interface P2PMerchantConfirmReceiptReq {
-  trade_id: string;
-}
-⋮----
-export interface P2PMerchantCancelTransactionReq {
-  trade_id: string;
-  reason_id?: string;
-  reason_memo?: string;
-}
-⋮----
-export interface P2PMerchantPlaceBizPushOrderReq {
-  currencyType: string;
-  exchangeType: string;
-  type: string;
-  unitPrice: string;
-  number: string;
-  payType: string;
-  minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-  maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-  pay_type_json?: string;
-  rateFixed?: string;
-  oid?: string;
-  tierLimit?: string;
-  verifiedLimit?: string;
-  regTimeLimit?: string;
-  advertisersLimit?: string;
-  hide_payment?: string;
-  expire_min?: string;
-  trade_tips?: string;
-  auto_reply?: string;
-  min_completed_limit?: string;
-  max_completed_limit?: string;
-  completed_rate_limit?: string;
-  user_country_limit?: string;
-  user_order_limit?: string;
-  rateReferenceId?: string;
-  rateOffset?: string;
-  float_trend?: string;
-  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
-  fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
-  fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
-  polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
-}
-⋮----
-minAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-maxAmount?: string; // v4.106.102: No longer required; trade quantity priced by currencyType
-⋮----
-limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount; defaults to 0
-fiatMinAmount?: string; // v4.106.102: Required when limitBasis is 1
-fiatMaxAmount?: string; // v4.106.102: Required when limitBasis is 1
-polymarket_limit?: string; // v4.106.102: Restrict trading with Polymarket users
-⋮----
-/** POST /p2p/merchant/account/set_merchant_work_hours — v4.106.96 */
-export interface P2PMerchantSetMerchantWorkHoursReq {
-  work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
-  cycle_type?: string;
-  day_of_week?: string;
-  time_zone?: string; // UTC offset -12 to +14
-  start_time?: string;
-  end_time?: string;
-}
-⋮----
-work_status: 0 | 1 | 2; // 0 resting, 1 working, 2 custom working hours
-⋮----
-time_zone?: string; // UTC offset -12 to +14
-⋮----
-export interface P2PMerchantAdsUpdateStatusReq {
-  adv_no: number;
-  adv_status: 1 | 3 | 4;
-  /** Optional query param */
-  trade_type?: string;
-}
-⋮----
-/** Optional query param */
-⋮----
-export interface P2PMerchantAdsDetailReq {
-  adv_no: string;
-}
-⋮----
-export interface P2PMerchantMyAdsListReq {
-  asset?: string;
-  fiat_unit?: string;
-  trade_type?: string;
-}
-⋮----
-export interface P2PMerchantGetAdsListReq {
-  asset: string;
-  fiat_unit: string;
-  trade_type: string;
-}
-⋮----
-export interface P2PMerchantGetChatsListReq {
-  txid: number;
-  lastreceived?: number;
-  firstreceived?: number;
-}
-⋮----
-export interface P2PMerchantSendChatMessageReq {
-  txid: number;
-  message: string;
-  /** 0=Text, 1=File (video or image). Default 0 */
-  type?: 0 | 1;
-}
-⋮----
-/** 0=Text, 1=File (video or image). Default 0 */
-⋮----
-export interface P2PMerchantUploadChatFileReq {
-  image_content_type: string;
-  base64_img: string;
-}
-⋮----
-export interface P2PMerchantPreUploadChatFileReq {
-  content_type:
-    | 'image/jpeg'
-    | 'image/jpg'
-    | 'image/png'
-    | 'image/webp'
-    | 'video/mp4';
-}
-
-================
-File: src/types/request/unified.ts
-================
-export interface SubmitUnifiedBorrowOrRepayReq {
-  currency: string;
-  type: 'borrow' | 'repay';
-  amount: string;
-  repaid_all?: boolean;
-  text?: string;
-}
-⋮----
-export interface GetUnifiedLoansReq {
-  currency?: string;
-  page?: number;
-  limit?: number;
-  type?: 'platform' | 'margin';
-}
-⋮----
-export interface GetUnifiedLoanRecordsReq {
-  type?: 'borrow' | 'repay';
-  currency?: string;
-  page?: number;
-  limit?: number;
-}
-export interface GetUnifiedInterestRecordsReq {
-  currency?: string;
-  page?: number;
-  limit?: number;
-  from?: number;
-  to?: number;
-  type?: 'platform' | 'margin';
-}
-⋮----
-export interface SetUnifiedAccountModeReq {
-  mode: 'classic' | 'multi_currency' | 'portfolio' | 'single_currency';
-  settings?: {
-    usdt_futures?: boolean;
-    spot_hedge?: boolean;
-    use_funding?: boolean;
-    options?: boolean;
-  };
-}
-⋮----
-export interface PortfolioMarginCalculatorReq {
-  spot_balances?: {
-    currency: string;
-    equity: string;
-  }[];
-  spot_orders?: {
-    currency_pairs: string;
-    order_price: string;
-    count?: string;
-    left: string;
-    type: 'sell' | 'buy';
-  }[];
-  futures_positions?: {
-    contract: string;
-    size: string;
-  }[];
-  futures_orders?: {
-    contract: string;
-    size: string;
-    left: string;
-  }[];
-  options_positions?: {
-    options_name: string;
-    size: string;
-  }[];
-  options_orders?: {
-    options_name: string;
-    size: string;
-    left: string;
-  }[];
-  spot_hedge?: boolean;
-}
-⋮----
-export interface GetUnifiedHistoryLendingRateReq {
-  currency: string;
-  tier?: string;
-  page?: number;
-  limit?: number;
-}
-⋮----
-export interface SubmitUnifiedLoanRepayReq {
-  currency: string;
-  amount: string;
-  currency_pair?: string;
-}
-⋮----
-export interface SetUnifiedCollateralCurrenciesReq {
-  collateral_type?: 0 | 1;
-  enable_list?: string[];
-  disable_list?: string[];
-}
-⋮----
-export interface CreateQuickRepaymentReq {
-  debt_currencies: string[];
-  available_currencies: string[];
-}
-⋮----
-/** POST /unified/delta_neutral — v4.106.97 */
-export interface SetUnifiedDeltaNeutralReq {
-  enabled: boolean;
-}
-⋮----
-/** POST /unified/leverage/user_setting — set leverage for all borrowed currencies */
-export interface SetUserLeverageReq {
-  leverage?: string;
-}
-
-================
-File: src/types/response/p2pMerchant.ts
-================
-/** P2P Merchant API response types */
-⋮----
-export interface P2PMerchantApiResp<T> {
-  timestamp: number;
-  method: string;
-  code: number;
-  message: string;
-  data: T;
-  version: string;
-}
-⋮----
-export interface P2PMerchantPreUploadChatFileData {
-  /** Direct upload URL; credentials expire after 45 minutes */
-  url?: string;
-  /** Submit all signed form fields unchanged, with the file field last */
-  fields?: Record<string, string>;
-  /** After a successful upload, send this as message with type=1 */
-  file_key?: string;
-}
-⋮----
-/** Direct upload URL; credentials expire after 45 minutes */
-⋮----
-/** Submit all signed form fields unchanged, with the file field last */
-⋮----
-/** After a successful upload, send this as message with type=1 */
-⋮----
-export interface P2PMerchantUserInfo {
-  is_self?: boolean;
-  user_timest?: string;
-  counterparties_num?: number;
-  email_verified?: string;
-  verified?: string;
-  has_phone?: string;
-  user_name?: string;
-  user_note?: string;
-  complete_transactions?: string;
-  paid_transactions?: string;
-  accepted_transactions?: string;
-  transactions_used_time?: string;
-  cancelled_used_time_month?: string;
-  complete_transactions_month?: string;
-  complete_rate_month?: number;
-  orders_buy_rate_month?: number;
-  is_black?: number;
-  is_follow?: number;
-  have_traded?: number;
-  biz_uid?: string;
-  blue_vip?: number;
-  work_status?: number;
-  registration_days?: number;
-  first_trade_days?: number;
-  need_replenish?: number;
-  merchant_info?: { type?: string; market?: string };
-  online_status?: number;
-  work_hours?: Record<string, unknown> | null;
-  transactions_month?: number;
-  transactions_all?: number;
-  trade_versatile?: boolean;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantCounterpartyUserInfo {
-  user_timest?: string;
-  email_verified?: string;
-  verified?: string;
-  has_phone?: string;
-  user_name?: string;
-  user_note?: string;
-  complete_transactions?: string;
-  paid_transactions?: string;
-  accepted_transactions?: string;
-  transactions_used_time?: string;
-  cancelled_used_time_month?: string;
-  complete_transactions_month?: string;
-  complete_rate_month?: number;
-  is_follow?: number;
-  have_traded?: number;
-  biz_uid?: string;
-  registration_days?: number;
-  first_trade_days?: number;
-  trade_versatile?: boolean;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantPaymentMethod {
-  pay_type: string;
-  pay_name: string;
-  ids: number[];
-  list: Record<string, unknown>[];
-}
-⋮----
-export interface P2PMerchantTransactionListItem {
-  type_buy?: number;
-  timest?: string;
-  timest_expire?: string;
-  type?: string;
-  trade_type?: string;
-  timestamp?: number;
-  rate?: string;
-  amount?: string;
-  total?: string;
-  txid?: number;
-  status?: string;
-  order_status?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantTransactionListData {
-  list: P2PMerchantTransactionListItem[];
-  trans_time?: { od_time?: number }[];
-  count: number;
-  exported_num: number;
-}
-⋮----
-export interface P2PMerchantTransactionDetails {
-  is_sell?: number;
-  txid?: number;
-  orderid?: number;
-  timest?: number;
-  last_pay_time?: number;
-  remain_pay_time?: number;
-  currencyType?: string;
-  want_type?: string;
-  rate?: string;
-  amount?: string;
-  total?: string;
-  status?: string;
-  state?: string;
-  its_uid?: string;
-  its_nickname?: string;
-  its_realname?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantAdsDetail {
-  rate?: string;
-  type?: string;
-  amount?: string;
-  min_amount?: string;
-  max_amount?: string;
-  fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
-  fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
-  minFiatAmount?: string; // v4.106.102
-  maxFiatAmount?: string; // v4.106.102
-  limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
-  limitBasisText?: string; // v4.106.102
-  polymarket_limit?: string; // v4.106.102
-  total?: string;
-  orderid?: number;
-  timestamp?: number;
-  currencyType?: string;
-  want_type?: string;
-  status?: string;
-  [key: string]: unknown;
-}
-⋮----
-fiat_min_amount?: string; // v4.106.102: Min fiat amount per order
-fiat_max_amount?: string; // v4.106.102: Max fiat amount per order
-minFiatAmount?: string; // v4.106.102
-maxFiatAmount?: string; // v4.106.102
-limitBasis?: string; // v4.106.102: 0 by crypto quantity, 1 by fiat amount
-limitBasisText?: string; // v4.106.102
-polymarket_limit?: string; // v4.106.102
-⋮----
-export interface P2PMerchantMyAdsListItem {
-  type?: string;
-  rate?: string;
-  amount?: string;
-  total?: string;
-  id?: string;
-  status?: string;
-  currencyType?: string;
-  want_type?: string;
-  fiat_min_amount?: string; // v4.106.102
-  fiat_max_amount?: string; // v4.106.102
-  limit_basis?: string; // v4.106.103
-  limit_basis_text?: string; // v4.106.103
-  [key: string]: unknown;
-}
-⋮----
-fiat_min_amount?: string; // v4.106.102
-fiat_max_amount?: string; // v4.106.102
-limit_basis?: string; // v4.106.103
-limit_basis_text?: string; // v4.106.103
-⋮----
-export interface P2PMerchantMyAdsListData {
-  lists: P2PMerchantMyAdsListItem[];
-}
-⋮----
-export interface P2PMerchantAdsListItem {
-  index?: number;
-  asset?: string;
-  fiat_unit?: string;
-  adv_no?: number;
-  price?: string;
-  max_single_trans_amount?: string;
-  min_single_trans_amount?: string;
-  nick_name?: string;
-  surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
-  trade_methods?: string[]; // v4.106.103: Supported payment methods list
-  fiat_min_amount?: string; // v4.106.103
-  fiat_max_amount?: string; // v4.106.103
-  limit_basis?: string; // v4.106.103
-  limit_basis_text?: string; // v4.106.103
-}
-⋮----
-surplus_amount?: string; // v4.106.103: Remaining tradable crypto quantity
-trade_methods?: string[]; // v4.106.103: Supported payment methods list
-fiat_min_amount?: string; // v4.106.103
-fiat_max_amount?: string; // v4.106.103
-limit_basis?: string; // v4.106.103
-limit_basis_text?: string; // v4.106.103
-⋮----
-export interface P2PMerchantChatMessage {
-  is_sell?: number;
-  msg_type?: number;
-  msg?: string;
-  username?: string;
-  uid?: string;
-  timest?: number;
-  type?: number;
-  pic?: string;
-  file_key?: string;
-  file_type?: string;
-  width?: string;
-  height?: string;
-  msg_obj?: Record<string, unknown>;
-  risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
-  toast_msg?: string; // v4.106.96
-  [key: string]: unknown;
-}
-⋮----
-risk_type?: number; // v4.106.96: 1 off-platform traffic diversion risk
-toast_msg?: string; // v4.106.96
-⋮----
-/** v4.106.96: Risk control response when place_biz_push_order hits off-platform diversion check */
-export interface P2PMerchantPlaceOrderRiskData {
-  risk_code?: string;
-  risk_event?: {
-    type?: string;
-    title?: string;
-    msg?: string;
-    action?: string;
-    content_risk_type?: string;
-    trade_tips?: string;
-    auto_reply?: string;
-  };
-}
-⋮----
-/** v4.106.96: send_chat_message risk fields in data */
-export interface P2PMerchantSendChatMessageData {
-  risk_type?: number;
-  toast_msg?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface P2PMerchantChatsListData {
-  messages: P2PMerchantChatMessage[];
-  has_history?: boolean;
-  txid?: number;
-  SRVTM?: number;
-  order_status?: string;
-  memo?: string;
-}
 
 ================
 File: src/types/response/unified.ts
@@ -7956,6 +7654,279 @@ export interface AccountTransferDetail {
 }
 
 ================
+File: src/types/websockets/events.ts
+================
+export interface WsDataEvent<TData = any, TWSKey = string> {
+  data: TData;
+  table: string;
+  wsKey: TWSKey;
+}
+⋮----
+interface WsSpotOrderBookLevels {
+  /** Update time in milliseconds */
+  t: number;
+  /** Update time in microseconds, when requested */
+  t_us?: number;
+  /** Present and true for a full snapshot */
+  full?: boolean;
+  /** Last update ID */
+  u: number;
+  /** Ask levels as [price, amount] pairs */
+  a: [string, string][];
+  /** Bid levels as [price, amount] pairs */
+  b: [string, string][];
+}
+⋮----
+/** Update time in milliseconds */
+⋮----
+/** Update time in microseconds, when requested */
+⋮----
+/** Present and true for a full snapshot */
+⋮----
+/** Last update ID */
+⋮----
+/** Ask levels as [price, amount] pairs */
+⋮----
+/** Bid levels as [price, amount] pairs */
+⋮----
+/** Result of a `spot.obu` push. */
+export interface WsSpotObuUpdate extends WsSpotOrderBookLevels {
+  /** Depth stream name, e.g. `ob.BTC_USDT.50` */
+  s: string;
+  /** First update ID, omitted from full snapshots */
+  U?: number;
+}
+⋮----
+/** Depth stream name, e.g. `ob.BTC_USDT.50` */
+⋮----
+/** First update ID, omitted from full snapshots */
+⋮----
+/** Result of a `spot.order_book_update` push. */
+export interface WsSpotOrderBookUpdate extends WsSpotOrderBookLevels {
+  /** Currency pair */
+  s: string;
+  /** First update ID */
+  U: number;
+  /** Depth level */
+  l?: string;
+  e?: string;
+  /** Update time in seconds */
+  E?: number;
+}
+⋮----
+/** Currency pair */
+⋮----
+/** First update ID */
+⋮----
+/** Depth level */
+⋮----
+/** Update time in seconds */
+
+================
+File: webpack/webpack.config.cjs
+================
+function generateConfig(name)
+⋮----
+// Add '.ts' and '.tsx' as resolvable extensions.
+⋮----
+// Node.js core modules not available in browsers
+// The REST client's https.Agent (for keepAlive) is Node.js-only and won't work in browsers
+⋮----
+// Code is already transpiled from TypeScript, no additional loaders needed
+
+================
+File: .gitignore
+================
+!.gitkeep
+.DS_STORE
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+pids
+*.pid
+*.seed
+*.pid.lock
+node_modules/
+.npm
+.eslintcache
+.node_repl_history
+*.tgz
+.yarn-integrity
+.env
+.env.test
+.cache
+bundleReport.html
+.history/
+dist
+coverage
+localtest.sh
+repomix.sh
+doc
+examples/ignored/
+
+ws-private-spot-wsapi-performance.ts
+ws-private-perp-futures-wsapi-readonly.ts
+privatetest.ts
+
+privaterepotracker
+restClientRegex.ts
+
+testfile.ts
+
+================
+File: .npmrc
+================
+min-release-age=30
+save-exact=true
+
+================
+File: .nvmrc
+================
+v24.22.3
+
+================
+File: jsr.json
+================
+{
+  "name": "@siebly/gateio-api",
+  "version": "1.9.0",
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "imports": {
+    "axios": "npm:axios@1.21.1",
+    "events": "node:events",
+    "http": "node:http",
+    "https": "node:https",
+    "isomorphic-ws": "npm:isomorphic-ws@5.0.0"
+  },
+  "publish": {
+    "include": [
+      "jsr.json",
+      "README.md",
+      "LICENSE.md",
+      "llms.txt",
+      "src/**/*.ts"
+    ]
+  }
+}
+
+================
+File: src/types/request/wallet.ts
+================
+/** GET /wallet/sub_account_balances */
+export interface GetSubAccountBalancesReq {
+  sub_uid?: string;
+  page?: number;
+  limit?: number;
+}
+⋮----
+export interface GetWithdrawalDepositRecordsReq {
+  currency?: string;
+  from?: number;
+  to?: number;
+  limit?: number;
+  offset?: number;
+}
+⋮----
+/** GET /wallet/withdrawals. Deposit records do not take these filters. */
+export interface GetWithdrawalRecordsReq
+  extends GetWithdrawalDepositRecordsReq {
+  /**
+   * Withdrawal record id. Starts with `w`, for example `w1879219868`.
+   * When set, only that record is returned and the time filter is disabled.
+   */
+  withdraw_id?: string;
+
+  /**
+   * User-defined withdrawal order number.
+   * When set, that order's record is returned.
+   */
+  withdraw_order_id?: string;
+}
+⋮----
+/**
+   * Withdrawal record id. Starts with `w`, for example `w1879219868`.
+   * When set, only that record is returned and the time filter is disabled.
+   */
+⋮----
+/**
+   * User-defined withdrawal order number.
+   * When set, that order's record is returned.
+   */
+⋮----
+export interface SubmitTransferReq {
+  currency: string;
+  from: 'spot' | 'margin' | 'futures' | 'delivery' | 'cross_margin' | 'options';
+  to: 'spot' | 'margin' | 'futures' | 'delivery' | 'cross_margin' | 'options';
+  amount: string;
+  currency_pair?: string;
+  settle?: string;
+  client_order_id?: string;
+}
+⋮----
+export interface GetMainSubTransfersReq {
+  sub_uid?: string;
+  from?: number;
+  to?: number;
+  limit?: number;
+  offset?: number;
+}
+⋮----
+export interface GetSavedAddressReq {
+  currency?: string; // v4.106.94: Optional filter by currency
+  chain?: string;
+  limit?: string;
+  page?: number;
+  verified?: string; // v4.106.94: 1 verification-free, 0 normal, empty for no filter
+}
+⋮----
+currency?: string; // v4.106.94: Optional filter by currency
+⋮----
+verified?: string; // v4.106.94: 1 verification-free, 0 normal, empty for no filter
+⋮----
+export interface GetSmallBalanceHistoryReq {
+  currency?: string;
+  page?: number;
+  limit?: number;
+}
+⋮----
+export interface ListPushOrdersReq {
+  id?: number;
+  from?: number;
+  to?: number;
+  limit?: number;
+  offset?: number;
+  transaction_type?: string;
+}
+⋮----
+export interface SubmitSubToSubTransferReq {
+  currency: string;
+  sub_account_from: string;
+  sub_account_from_type: 'spot' | 'futures' | 'delivery' | 'cross_margin';
+  sub_account_to: string;
+  sub_account_to_type: 'spot' | 'futures' | 'delivery' | 'cross_margin';
+  amount: string;
+  sub_account_type?: string;
+}
+⋮----
+export interface SubmitMainSubTransferReq {
+  currency: string;
+  sub_account: string;
+  direction: 'to' | 'from';
+  amount: string;
+  client_order_id?: string;
+  sub_account_type?: 'spot' | 'futures' | 'cross_margin' | 'delivery';
+}
+⋮----
+/** GET /wallet/transfers */
+export interface GetTransferReq {
+  tx_id: string;
+}
+
+================
 File: src/types/websockets/client.ts
 ================
 import type { ClientRequestArgs } from 'http';
@@ -8060,11 +8031,6 @@ export interface WebsocketClientOptions extends WSClientConfigurableOptions {
 }
 
 ================
-File: .nvmrc
-================
-v24.22.3
-
-================
 File: examples/Rest/futures/testnet.ts
 ================
 import { RestClient } from '../../../src/index.js'; // For an easy demonstration, import from the src dir. Normally though, see below to import from the npm installed version instead.
@@ -8092,6 +8058,189 @@ console.log('Response: ', result); // Log the response to the console
 console.error('Error in execution: ', e); // Log any errors that occur
 ⋮----
 // Execute the function to submit a futures order
+
+================
+File: src/lib/websocket/WsStore.ts
+================
+import WebSocket from 'isomorphic-ws';
+⋮----
+import { DefaultLogger } from '../logger.js';
+import {
+  DeferredPromise,
+  WSConnectedResult,
+  WsConnectionStateEnum,
+  WsStoredState,
+} from './WsStore.types.js';
+⋮----
+/**
+ * Simple comparison of two objects, recursive for nested objects
+ */
+export function isDeepObjectMatch(object1: unknown, object2: unknown): boolean
+⋮----
+type DeferredPromiseRef =
+  (typeof DEFERRED_PROMISE_REF)[keyof typeof DEFERRED_PROMISE_REF];
+⋮----
+export class WsStore<
+WsKey extends string,
+⋮----
+constructor(logger: DefaultLogger)
+⋮----
+/** Get WS stored state for key, optionally create if missing */
+get(
+    key: WsKey,
+    createIfMissing?: true,
+  ): WsStoredState<TWSTopicSubscribeEventArgs>;
+⋮----
+get(
+    key: WsKey,
+    createIfMissing?: false,
+  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined;
+⋮----
+get(
+    key: WsKey,
+    createIfMissing?: boolean,
+  ): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
+⋮----
+getKeys(): WsKey[]
+⋮----
+create(key: WsKey): WsStoredState<TWSTopicSubscribeEventArgs> | undefined
+⋮----
+delete(key: WsKey): void
+⋮----
+// TODO: should we allow this at all? Perhaps block this from happening...
+⋮----
+/* connection websocket */
+⋮----
+hasExistingActiveConnection(key: WsKey): boolean
+⋮----
+getWs(key: WsKey): WebSocket | undefined
+⋮----
+setWs(key: WsKey, wsConnection: WebSocket): WebSocket
+⋮----
+/**
+   * deferred promises
+   */
+⋮----
+getDeferredPromise<TSuccessResult = any>(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+  ): DeferredPromise<TSuccessResult> | undefined
+⋮----
+createDeferredPromise<TSuccessResult = any>(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+    throwIfExists: boolean,
+  ): DeferredPromise<TSuccessResult>
+⋮----
+// console.log('existing promise');
+⋮----
+// console.log('create promise');
+⋮----
+// TODO: Once stable, use Promise.withResolvers in future
+⋮----
+resolveDeferredPromise(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+    value: unknown,
+    removeAfter: boolean,
+  ): void
+⋮----
+rejectDeferredPromise(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+    value: unknown,
+    removeAfter: boolean,
+  ): void
+⋮----
+removeDeferredPromise(
+    wsKey: WsKey,
+    promiseRef: string | DeferredPromiseRef,
+  ): void
+⋮----
+// Just in case it's pending
+⋮----
+rejectAllDeferredPromises(wsKey: WsKey, reason: string): void
+⋮----
+// Skip reserved keys, such as the connection promise
+⋮----
+/** Get promise designed to track a connection attempt in progress. Resolves once connected. */
+getConnectionInProgressPromise(
+    wsKey: WsKey,
+  ): DeferredPromise<WSConnectedResult> | undefined
+⋮----
+getAuthenticationInProgressPromise(
+    wsKey: WsKey,
+  ): DeferredPromise<WSConnectedResult & { event: any }> | undefined
+⋮----
+/**
+   * Create a deferred promise designed to track a connection attempt in progress.
+   *
+   * Will throw if existing promise is found.
+   */
+createConnectionInProgressPromise(
+    wsKey: WsKey,
+    throwIfExists: boolean,
+  ): DeferredPromise<WSConnectedResult>
+⋮----
+createAuthenticationInProgressPromise(
+    wsKey: WsKey,
+    throwIfExists: boolean,
+  ): DeferredPromise<WSConnectedResult & { event: any }>
+⋮----
+/** Remove promise designed to track a connection attempt in progress */
+removeConnectingInProgressPromise(wsKey: WsKey): void
+⋮----
+removeAuthenticationInProgressPromise(wsKey: WsKey): void
+⋮----
+/* connection state */
+⋮----
+isWsOpen(key: WsKey): boolean
+⋮----
+getConnectionState(key: WsKey): WsConnectionStateEnum
+⋮----
+setConnectionState(key: WsKey, state: WsConnectionStateEnum)
+⋮----
+isConnectionState(key: WsKey, state: WsConnectionStateEnum): boolean
+⋮----
+/**
+   * Check if we're currently in the process of opening a connection for any reason. Safer than only checking "CONNECTING" as the state
+   * @param key
+   * @returns
+   */
+isConnectionAttemptInProgress(key: WsKey): boolean
+⋮----
+const stateChangeTimeout = 15000; // allow a max 15 second timeout since the last state change before assuming stuck;
+⋮----
+/* subscribed topics */
+⋮----
+getTopics(key: WsKey): Set<TWSTopicSubscribeEventArgs>
+⋮----
+getTopicsByKey(): Record<string, Set<TWSTopicSubscribeEventArgs>>
+⋮----
+/**
+   * Find matching "topic" request from the store
+   * @param key
+   * @param topic
+   * @returns
+   */
+getMatchingTopic(
+    key: WsKey,
+    topic: TWSTopicSubscribeEventArgs,
+  ): TWSTopicSubscribeEventArgs | undefined
+⋮----
+addTopic(
+    key: WsKey,
+    topic: TWSTopicSubscribeEventArgs,
+  ): Set<TWSTopicSubscribeEventArgs>
+⋮----
+// Check for duplicate topic. If already tracked, don't store this one
+⋮----
+deleteTopic(
+    key: WsKey,
+    topic: TWSTopicSubscribeEventArgs,
+  ): Set<TWSTopicSubscribeEventArgs>
+⋮----
+// Check if we're subscribed to a topic like this
 
 ================
 File: src/types/request/otc.ts
@@ -8529,116 +8678,254 @@ export interface TradFiGetSymbolCommissionsParams {
 }
 
 ================
-File: src/types/request/wallet.ts
+File: src/types/response/tradfi.ts
 ================
-/** GET /wallet/sub_account_balances */
-export interface GetSubAccountBalancesReq {
-  sub_uid?: string;
-  page?: number;
-  limit?: number;
+/** TradFi API response types */
+⋮----
+export interface TradFiApiResp<T> {
+  timestamp?: number;
+  data?: T;
+  code?: number;
+  message?: string;
+  label?: string;
 }
 ⋮----
-export interface GetWithdrawalDepositRecordsReq {
-  currency?: string;
-  from?: number;
-  to?: number;
-  limit?: number;
-  offset?: number;
+export interface TradFiListData<T> {
+  list?: T[];
+  total?: number;
+  total_page?: number;
 }
 ⋮----
-/** GET /wallet/withdrawals. Deposit records do not take these filters. */
-export interface GetWithdrawalRecordsReq
-  extends GetWithdrawalDepositRecordsReq {
-  /**
-   * Withdrawal record id. Starts with `w`, for example `w1879219868`.
-   * When set, only that record is returned and the time filter is disabled.
-   */
-  withdraw_id?: string;
-
-  /**
-   * User-defined withdrawal order number.
-   * When set, that order's record is returned.
-   */
-  withdraw_order_id?: string;
+export interface TradFiMT5Account {
+  mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
+  leverage?: number;
+  stop_out_level?: string;
+  status?: number;
 }
 ⋮----
-/**
-   * Withdrawal record id. Starts with `w`, for example `w1879219868`.
-   * When set, only that record is returned and the time filter is disabled.
-   */
+mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
 ⋮----
-/**
-   * User-defined withdrawal order number.
-   * When set, that order's record is returned.
-   */
-⋮----
-export interface SubmitTransferReq {
-  currency: string;
-  from: 'spot' | 'margin' | 'futures' | 'delivery' | 'cross_margin' | 'options';
-  to: 'spot' | 'margin' | 'futures' | 'delivery' | 'cross_margin' | 'options';
-  amount: string;
-  currency_pair?: string;
-  settle?: string;
-  client_order_id?: string;
+export interface TradFiCategoryItem {
+  category_id?: number;
+  is_favorite?: boolean;
+  category_name?: string;
 }
 ⋮----
-export interface GetMainSubTransfersReq {
-  sub_uid?: string;
-  from?: number;
-  to?: number;
-  limit?: number;
-  offset?: number;
+export interface TradFiSymbolItem {
+  symbol?: string;
+  symbol_desc?: string;
+  category_id?: number;
+  status?: string;
+  trade_mode?: string;
+  icon_link?: string;
+  close_time?: number;
+  open_time?: number;
+  next_open_time?: number;
+  settlement_currency?: string;
+  settlement_currency_symbol?: string;
+  price_precision?: number;
 }
 ⋮----
-export interface GetSavedAddressReq {
-  currency?: string; // v4.106.94: Optional filter by currency
-  chain?: string;
-  limit?: string;
-  page?: number;
-  verified?: string; // v4.106.94: 1 verification-free, 0 normal, empty for no filter
+export interface TradFiSymbolDetailItem {
+  symbol?: string;
+  symbol_desc?: string;
+  category_name?: string;
+  contract_volume?: string;
+  settlement_currency?: string;
+  max_order_volume?: string;
+  min_order_volume?: string;
+  leverage?: string;
+  price_precision?: number;
+  price_sl_level?: string;
+  swap_cost_type?: string;
+  buy_swap_cost_rate?: string;
+  sell_swap_cost_rate?: string;
+  swap_cost_3day?: string;
+  trade_timezone?: string;
+  trade_mode?: string;
+  icon_link?: string;
+  [key: string]: unknown;
 }
 ⋮----
-currency?: string; // v4.106.94: Optional filter by currency
-⋮----
-verified?: string; // v4.106.94: 1 verification-free, 0 normal, empty for no filter
-⋮----
-export interface GetSmallBalanceHistoryReq {
-  currency?: string;
-  page?: number;
-  limit?: number;
+export interface TradFiKlineItem {
+  o?: string;
+  c?: string;
+  h?: string;
+  l?: string;
+  t?: number;
 }
 ⋮----
-export interface ListPushOrdersReq {
-  id?: number;
-  from?: number;
-  to?: number;
-  limit?: number;
-  offset?: number;
-  transaction_type?: string;
+export interface TradFiTicker {
+  highest_price?: string;
+  lowest_price?: string;
+  price_change?: string;
+  price_change_amount?: string;
+  today_open_price?: string;
+  last_today_close_price?: string;
+  last_price?: string;
+  bid_price?: string;
+  ask_price?: string;
+  favorite?: boolean;
+  status?: string;
+  close_time?: number;
+  open_time?: number;
+  next_open_time?: number;
+  trade_mode?: string;
+  category_name?: string;
 }
 ⋮----
-export interface SubmitSubToSubTransferReq {
-  currency: string;
-  sub_account_from: string;
-  sub_account_from_type: 'spot' | 'futures' | 'delivery' | 'cross_margin';
-  sub_account_to: string;
-  sub_account_to_type: 'spot' | 'futures' | 'delivery' | 'cross_margin';
-  amount: string;
-  sub_account_type?: string;
+export interface TradFiCreateUserResult {
+  status?: number;
+  leverage?: number;
+  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
 }
 ⋮----
-export interface SubmitMainSubTransferReq {
-  currency: string;
-  sub_account: string;
-  direction: 'to' | 'from';
-  amount: string;
-  client_order_id?: string;
-  sub_account_type?: 'spot' | 'futures' | 'cross_margin' | 'delivery';
+mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
+⋮----
+export interface TradFiAssets {
+  equity?: string;
+  margin_level?: string;
+  balance?: string;
+  margin?: string;
+  margin_free?: string;
+  unrealized_pnl?: string;
+  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
 }
 ⋮----
-/** GET /wallet/transfers */
-export interface GetTransferReq {
-  tx_id: string;
+mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
+⋮----
+export interface TradFiTransactionRecord {
+  asset?: string;
+  type?: string;
+  type_desc?: string;
+  change?: string;
+  balance?: string;
+  time?: number;
+}
+⋮----
+export interface TradFiTransactionListData {
+  total?: number;
+  total_page?: number;
+  list?: TradFiTransactionRecord[];
+}
+⋮----
+export interface TradFiCreateOrderResult {
+  id?: string;
+}
+⋮----
+export interface TradFiOrderItem {
+  order_id?: number;
+  symbol?: string;
+  symbol_desc?: string;
+  price_type?: string;
+  state?: number;
+  state_desc?: string;
+  finished?: number;
+  side?: number;
+  volume?: string;
+  price?: string;
+  price_tp?: string;
+  price_sl?: string;
+  time_setup?: number;
+}
+⋮----
+export interface TradFiOrderListData {
+  list?: TradFiOrderItem[];
+  timestamp?: number;
+}
+⋮----
+export interface TradFiModifyOrderResult {
+  order_id: number;
+  symbol: string;
+  state: string;
+  volume: string;
+  price: string;
+  price_tp: string;
+  price_sl: string;
+}
+⋮----
+export interface TradFiOrderHistoryItem {
+  order_id?: number;
+  symbol?: string;
+  symbol_desc?: string;
+  price_type?: string;
+  order_opt_type?: number;
+  state?: number;
+  state_desc?: string;
+  side?: number;
+  volume?: string;
+  fill_volume?: string;
+  close_pnl?: string;
+  price?: string;
+  trigger_price?: string;
+  price_tp?: string;
+  price_sl?: string;
+  time_setup?: number;
+  time_done?: number;
+}
+⋮----
+export interface TradFiPositionItem {
+  position_id?: number;
+  symbol?: string;
+  symbol_desc?: string;
+  margin?: string;
+  unrealized_pnl?: string;
+  unrealized_pnl_rate?: string;
+  volume?: string;
+  price_open?: string;
+  position_dir?: string;
+  price_tp?: string;
+  price_sl?: string;
+  counterparty_price?: string;
+  time_create?: number;
+}
+⋮----
+export interface TradFiPositionListData {
+  list?: TradFiPositionItem[];
+  timestamp?: number;
+}
+⋮----
+export interface TradFiPositionHistoryItem {
+  position_id?: number;
+  symbol?: string;
+  realized_pnl?: string;
+  realized_pnl_rate?: string;
+  volume?: string;
+  volume_closed?: string;
+  price_open?: string;
+  position_dir?: string;
+  price_tp?: string;
+  price_sl?: string;
+  counterparty_price?: string;
+  close_price?: string;
+  time_create?: string;
+  time_close?: string;
+  position_status?: string;
+  close_detail?: Record<string, unknown> | null;
+  realized_pnl_detail?: {
+    closed_pnl?: string;
+    swap?: string;
+    fee?: string;
+  };
+}
+⋮----
+/** GET /tradfi/orders/log/{log_id} — v4.106.94 */
+export interface TradFiOrderLog {
+  order_id?: number;
+  log_id?: number;
+  symbol?: string;
+  price_type?: 'market' | 'trigger';
+  state?: number;
+  side?: number;
+  volume?: string;
+  price?: string;
+  [key: string]: unknown;
+}
+⋮----
+export interface TradFiSymbolCommissionItem {
+  category_code?: string;
+  symbol?: string;
+  fee_per_lot?: string;
 }
 
 ================
@@ -8688,313 +8975,6 @@ export interface CurrencyPair {
 ⋮----
 up_rate?: string; // v4.106.4: Maximum price increase percentage
 down_rate?: string; // v4.106.4: Maximum price decrease percentage
-
-================
-File: src/WebsocketClient.ts
-================
-import { BaseWebsocketClient, EmittableEvent } from './lib/BaseWSClient.js';
-import { neverGuard } from './lib/misc-util.js';
-import { CHANNEL_ID, MessageEventLike } from './lib/requestUtils.js';
-import {
-  SignAlgorithm,
-  SignEncodeMethod,
-  signMessage,
-} from './lib/webCryptoAPI.js';
-import {
-  getPrivateFuturesTopics,
-  getPrivateOptionsTopics,
-  getPrivateSpotTopics,
-  getPromiseRefForWSAPIRequest,
-  WS_BASE_URL_MAP,
-  WS_KEY_MAP,
-  WsKey,
-  WsMarket,
-  WsTopicRequest,
-} from './lib/websocket/websocket-util.js';
-import { DEFERRED_PROMISE_REF } from './lib/websocket/WsStore.js';
-import { WSConnectedResult } from './lib/websocket/WsStore.types.js';
-import {
-  WSAPIRequest,
-  WsOperation,
-  WsRequestOperationGate,
-  WsRequestPing,
-} from './types/websockets/requests.js';
-import {
-  WsAPITopicRequestParamMap,
-  WsAPITopicResponseMap,
-  WSAPIWsKey,
-  WsAPIWsKeyTopicMap,
-} from './types/websockets/wsAPI.js';
-⋮----
-export interface WSAPIRequestFlags {
-  /** If true, will skip auth requirement for WS API connection */
-  authIsOptional?: boolean | undefined;
-}
-⋮----
-/** If true, will skip auth requirement for WS API connection */
-⋮----
-/**
- * WS topics are always a string for gate. Some exchanges use complex objects
- */
-export type WsTopic = string;
-⋮----
-export class WebsocketClient extends BaseWebsocketClient<WsKey>
-⋮----
-/**
-   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library.
-   *
-   * Returns array of promises that individually resolve when each connection is successfully opened.
-   */
-public connectAll(): Promise<WSConnectedResult | undefined>[]
-⋮----
-/**
-   * Ensures the WS API connection is active and ready.
-   *
-   * You do not need to call this, but if you call this before making any WS API requests,
-   * it can accelerate the first request (by preparing the connection in advance).
-   * A rejected login rejects waiting requests and clears the login attempt so a later call can retry
-   * (not when authPrivateConnectionsOnConnect is enabled; failures are then only emitted as exceptions).
-   */
-public connectWSAPI(wsKey: WSAPIWsKey, skipAuth?: boolean): Promise<unknown>
-⋮----
-/** This call automatically ensures the connection is active AND authenticated before resolving */
-⋮----
-/**
-   * Request subscription to one or more topics. Pass topics as either an array of strings, or array of objects (if the topic has parameters).
-   * Objects should be formatted as {topic: string, params: object}.
-   *
-   * - Subscriptions are automatically routed to the correct websocket connection.
-   * - Authentication/connection is automatic.
-   * - Resubscribe after network issues is automatic.
-   *
-   * Call `unsubscribe(topics)` to remove topics
-   */
-public subscribe(
-    requests:
-      | (WsTopicRequest<WsTopic> | WsTopic)
-      | (WsTopicRequest<WsTopic> | WsTopic)[],
-    wsKey: WsKey,
-  )
-⋮----
-/**
-   * Unsubscribe from one or more topics. Similar to subscribe() but in reverse.
-   *
-   * - Requests are automatically routed to the correct websocket connection.
-   * - These topics will be removed from the topic cache, so they won't be subscribed to again.
-   */
-public unsubscribe(
-    requests:
-      | (WsTopicRequest<WsTopic> | WsTopic)
-      | (WsTopicRequest<WsTopic> | WsTopic)[],
-    wsKey: WsKey,
-  )
-⋮----
-/**
-   * WS API Methods - similar to the REST API, but via WebSockets
-   */
-⋮----
-/**
-   * Send a Websocket API event on a connection. Returns a promise that resolves on reply.
-   *
-   * Returned promise is rejected if an exception is detected in the reply OR the connection disconnects for any reason (even if automatic reconnect will happen).
-   *
-   * After a fresh connection, you should always send a login request first.
-   *
-   * If you authenticated once and you're reconnected later (e.g. connection temporarily lost), the SDK will by default automatically:
-   * - Detect you were authenticated to the WS API before
-   * - Try to re-authenticate (up to 5 times, in case something (bad timestamp) goes wrong)
-   * - If it succeeds, it will emit the 'authenticated' event.
-   * - If it fails and gives up, it will emit an 'exception' event (type: 'wsapi.auth', reason: detailed text).
-   *
-   * You can turn off the automatic re-auth WS API logic using `reauthWSAPIOnReconnect: false` in the WSClient config.
-   *
-   * @param wsKey - The connection this event is for (e.g. "spotV4" | "perpFuturesUSDTV4" | "perpFuturesBTCV4" | "deliveryFuturesUSDTV4" | "deliveryFuturesBTCV4" | "optionsV4")
-   * @param channel - The channel this event is for (e.g. "spot.login" to authenticate)
-   * @param params - Any request parameters for the payload (contents of req_param in the docs). Signature generation is automatic, only send parameters such as order ID as per the docs.
-   * @returns Promise - tries to resolve with async WS API response. Rejects if disconnected or exception is seen in async WS API response
-   */
-⋮----
-// This overload allows the caller to omit the 3rd param, if it isn't required (e.g. for the login call)
-async sendWSAPIRequest<
-    TWSKey extends keyof WsAPIWsKeyTopicMap,
-    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
-    TWSParams extends
-      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
-    TWSAPIResponse extends
-      | WsAPITopicResponseMap[TWSChannel]
-      | object = WsAPITopicResponseMap[TWSChannel],
-  >(
-    wsKey: TWSKey,
-    channel: TWSChannel,
-    params?: TWSParams extends void | never ? undefined : TWSParams,
-    requestFlags?: WSAPIRequestFlags,
-  ): Promise<TWSAPIResponse>;
-⋮----
-async sendWSAPIRequest<
-    TWSKey extends keyof WsAPIWsKeyTopicMap = keyof WsAPIWsKeyTopicMap,
-    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
-    TWSParams extends
-      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
-    TWSAPIResponse = object,
-  >(
-    wsKey: TWSKey,
-    channel: TWSChannel,
-    params: TWSParams & { signRequest?: boolean },
-    requestFlags?: WSAPIRequestFlags,
-  ): Promise<any>
-⋮----
-// Some commands don't require authentication.
-⋮----
-// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey})...');
-⋮----
-// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
-⋮----
-// id: timeInSeconds,
-⋮----
-/**
-     * Some WS API requests require a timestamp to be included. assertIsConnected and assertIsAuthenticated
-     * can introduce a small delay before the actual request is sent, if not connected before that request is
-     * made. This can lead to a curious race condition, where the request timestamp is before
-     * the "authorizedSince" timestamp - as such, binance does not recognise the session as already authenticated.
-     *
-     * The below mechanism measures any delay introduced from the assert calls, and if the request includes a timestamp,
-     * it offsets that timestamp by the delay.
-     */
-⋮----
-// Sign request
-⋮----
-// Store deferred promise
-⋮----
-// Enrich returned promise with request context for easier debugging
-⋮----
-// throw e;
-⋮----
-// Send event
-⋮----
-// Return deferred promise, so caller can await this call
-⋮----
-/**
-   *
-   * Internal methods - not intended for public use
-   *
-   */
-⋮----
-protected getWsUrl(wsKey: WsKey): string
-⋮----
-protected sendPingEvent(wsKey: WsKey)
-⋮----
-protected sendPongEvent(wsKey: WsKey)
-⋮----
-// Send a protocol layer pong
-⋮----
-// NOT IN USE for gate.io, pings for gate are protocol layer pings
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-protected isWsPing(_msg: any): boolean
-⋮----
-protected isWsPong(msg: any): boolean
-⋮----
-/**
-   * Parse incoming events into categories, before emitting to the user
-   */
-protected resolveEmittableEvents(
-    wsKey: WsKey,
-    event: MessageEventLike,
-  ): EmittableEvent[]
-⋮----
-// WS API Exception
-⋮----
-// Login requests made by connectWSAPI() use the shared auth promise,
-// rather than a request-specific promise. Reject all callers waiting
-// for that login and remove it so the next call can authenticate again.
-// Skipped when authPrivateConnectionsOnConnect is enabled: the shared
-// on-open handler awaits this promise without a catch, so rejecting it
-// there would surface as an unhandled rejection.
-⋮----
-// WS API Success
-⋮----
-// Most events use "event: 'update'" for topic updates
-// The legacy "futures.order_book" topic uses "all" for this field
-// 'futures.obu' is used for the orderbook v2 event. Oddly in a different structure than the other topics.
-⋮----
-// These are request/reply pattern events (e.g. after subscribing to topics or authenticating)
-⋮----
-// Request/reply pattern for authentication success
-⋮----
-/**
-   * Determines if a topic is for a private channel, using a hardcoded list of strings
-   */
-protected isPrivateTopicRequest(
-    request: WsTopicRequest<string>,
-    wsKey: WsKey,
-  ): boolean
-⋮----
-// No private announcements channels
-⋮----
-/**
-   * Not in use for gate.io
-   */
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-protected getWsMarketForWsKey(_wsKey: WsKey): WsMarket
-⋮----
-/**
-   * Not in use for gate.io
-   */
-protected getPrivateWSKeys(): WsKey[]
-⋮----
-protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
-⋮----
-/** Force subscription requests to be sent in smaller batches, if a number is returned */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-protected getMaxTopicsPerSubscribeEvent(_wsKey: WsKey): number | null
-⋮----
-/**
-   * Map one or more topics into fully prepared "subscribe request" events (already stringified and ready to send)
-   */
-protected async getWsOperationEventsForTopics(
-    topics: WsTopicRequest<string>[],
-    wsKey: WsKey,
-    operation: WsOperation,
-  ): Promise<string[]>
-⋮----
-// console.log(new Date(), `called getWsSubscribeEventsForTopics()`, topics);
-// console.trace();
-⋮----
-// Events that are ready to send (usually stringified JSON)
-⋮----
-/**
-   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
-   */
-private async getWsRequestEvents(
-    market: WsMarket,
-    operation: WsOperation,
-    requests: WsTopicRequest<string>[],
-    wsKey: WsKey,
-  ): Promise<WsRequestOperationGate<WsTopic>[]>
-⋮----
-// If private topic request, build auth part for request
-⋮----
-// No key or secret, push event as failed
-⋮----
-private async signMessage(
-    paramsStr: string,
-    secret: string,
-    method: 'hex' | 'base64',
-    algorithm: SignAlgorithm,
-  ): Promise<string>
-⋮----
-protected async getWsAuthRequestEvent(wsKey: WsKey): Promise<object>
-⋮----
-// id: timeInSeconds,
-⋮----
-/**
-   *
-   * @param requestEvent
-   * @returns A signed updated WS API request object, ready to be sent
-   */
-private async signWSAPIRequest<TRequestParams = object>(
-    requestEvent: WSAPIRequest<TRequestParams>,
-  ): Promise<WSAPIRequest<TRequestParams>>
 
 ================
 File: src/types/request/crossex.ts
@@ -10109,929 +10089,6 @@ export interface UpdateCrossExPositionsMarginResp {
 }
 
 ================
-File: src/types/response/tradfi.ts
-================
-/** TradFi API response types */
-⋮----
-export interface TradFiApiResp<T> {
-  timestamp?: number;
-  data?: T;
-  code?: number;
-  message?: string;
-  label?: string;
-}
-⋮----
-export interface TradFiListData<T> {
-  list?: T[];
-  total?: number;
-  total_page?: number;
-}
-⋮----
-export interface TradFiMT5Account {
-  mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
-  leverage?: number;
-  stop_out_level?: string;
-  status?: number;
-}
-⋮----
-mt5_uid?: number; // Removed from API in v4.106.132; kept optional for compatibility
-⋮----
-export interface TradFiCategoryItem {
-  category_id?: number;
-  is_favorite?: boolean;
-  category_name?: string;
-}
-⋮----
-export interface TradFiSymbolItem {
-  symbol?: string;
-  symbol_desc?: string;
-  category_id?: number;
-  status?: string;
-  trade_mode?: string;
-  icon_link?: string;
-  close_time?: number;
-  open_time?: number;
-  next_open_time?: number;
-  settlement_currency?: string;
-  settlement_currency_symbol?: string;
-  price_precision?: number;
-}
-⋮----
-export interface TradFiSymbolDetailItem {
-  symbol?: string;
-  symbol_desc?: string;
-  category_name?: string;
-  contract_volume?: string;
-  settlement_currency?: string;
-  max_order_volume?: string;
-  min_order_volume?: string;
-  leverage?: string;
-  price_precision?: number;
-  price_sl_level?: string;
-  swap_cost_type?: string;
-  buy_swap_cost_rate?: string;
-  sell_swap_cost_rate?: string;
-  swap_cost_3day?: string;
-  trade_timezone?: string;
-  trade_mode?: string;
-  icon_link?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface TradFiKlineItem {
-  o?: string;
-  c?: string;
-  h?: string;
-  l?: string;
-  t?: number;
-}
-⋮----
-export interface TradFiTicker {
-  highest_price?: string;
-  lowest_price?: string;
-  price_change?: string;
-  price_change_amount?: string;
-  today_open_price?: string;
-  last_today_close_price?: string;
-  last_price?: string;
-  bid_price?: string;
-  ask_price?: string;
-  favorite?: boolean;
-  status?: string;
-  close_time?: number;
-  open_time?: number;
-  next_open_time?: number;
-  trade_mode?: string;
-  category_name?: string;
-}
-⋮----
-export interface TradFiCreateUserResult {
-  status?: number;
-  leverage?: number;
-  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-}
-⋮----
-mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-⋮----
-export interface TradFiAssets {
-  equity?: string;
-  margin_level?: string;
-  balance?: string;
-  margin?: string;
-  margin_free?: string;
-  unrealized_pnl?: string;
-  mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-}
-⋮----
-mt5_uid?: string; // Removed from API in v4.106.132; kept optional for compatibility
-⋮----
-export interface TradFiTransactionRecord {
-  asset?: string;
-  type?: string;
-  type_desc?: string;
-  change?: string;
-  balance?: string;
-  time?: number;
-}
-⋮----
-export interface TradFiTransactionListData {
-  total?: number;
-  total_page?: number;
-  list?: TradFiTransactionRecord[];
-}
-⋮----
-export interface TradFiCreateOrderResult {
-  id?: string;
-}
-⋮----
-export interface TradFiOrderItem {
-  order_id?: number;
-  symbol?: string;
-  symbol_desc?: string;
-  price_type?: string;
-  state?: number;
-  state_desc?: string;
-  finished?: number;
-  side?: number;
-  volume?: string;
-  price?: string;
-  price_tp?: string;
-  price_sl?: string;
-  time_setup?: number;
-}
-⋮----
-export interface TradFiOrderListData {
-  list?: TradFiOrderItem[];
-  timestamp?: number;
-}
-⋮----
-export interface TradFiModifyOrderResult {
-  order_id: number;
-  symbol: string;
-  state: string;
-  volume: string;
-  price: string;
-  price_tp: string;
-  price_sl: string;
-}
-⋮----
-export interface TradFiOrderHistoryItem {
-  order_id?: number;
-  symbol?: string;
-  symbol_desc?: string;
-  price_type?: string;
-  order_opt_type?: number;
-  state?: number;
-  state_desc?: string;
-  side?: number;
-  volume?: string;
-  fill_volume?: string;
-  close_pnl?: string;
-  price?: string;
-  trigger_price?: string;
-  price_tp?: string;
-  price_sl?: string;
-  time_setup?: number;
-  time_done?: number;
-}
-⋮----
-export interface TradFiPositionItem {
-  position_id?: number;
-  symbol?: string;
-  symbol_desc?: string;
-  margin?: string;
-  unrealized_pnl?: string;
-  unrealized_pnl_rate?: string;
-  volume?: string;
-  price_open?: string;
-  position_dir?: string;
-  price_tp?: string;
-  price_sl?: string;
-  counterparty_price?: string;
-  time_create?: number;
-}
-⋮----
-export interface TradFiPositionListData {
-  list?: TradFiPositionItem[];
-  timestamp?: number;
-}
-⋮----
-export interface TradFiPositionHistoryItem {
-  position_id?: number;
-  symbol?: string;
-  realized_pnl?: string;
-  realized_pnl_rate?: string;
-  volume?: string;
-  volume_closed?: string;
-  price_open?: string;
-  position_dir?: string;
-  price_tp?: string;
-  price_sl?: string;
-  counterparty_price?: string;
-  close_price?: string;
-  time_create?: string;
-  time_close?: string;
-  position_status?: string;
-  close_detail?: Record<string, unknown> | null;
-  realized_pnl_detail?: {
-    closed_pnl?: string;
-    swap?: string;
-    fee?: string;
-  };
-}
-⋮----
-/** GET /tradfi/orders/log/{log_id} — v4.106.94 */
-export interface TradFiOrderLog {
-  order_id?: number;
-  log_id?: number;
-  symbol?: string;
-  price_type?: 'market' | 'trigger';
-  state?: number;
-  side?: number;
-  volume?: string;
-  price?: string;
-  [key: string]: unknown;
-}
-⋮----
-export interface TradFiSymbolCommissionItem {
-  category_code?: string;
-  symbol?: string;
-  fee_per_lot?: string;
-}
-
-================
-File: src/index.ts
-================
-// Request Types
-⋮----
-// Response Types
-⋮----
-// Websockets Types
-⋮----
-// Shared Types
-
-================
-File: src/lib/BaseWSClient.ts
-================
-import EventEmitter from 'events';
-import WebSocket from 'isomorphic-ws';
-⋮----
-import {
-  WebsocketClientOptions,
-  WSClientConfigurableOptions,
-} from '../types/websockets/client.js';
-import { WsOperation } from '../types/websockets/requests.js';
-import { WS_LOGGER_CATEGORY } from '../WebsocketClient.js';
-import { DefaultLogger } from './logger.js';
-import { isMessageEvent, MessageEventLike } from './requestUtils.js';
-import { checkWebCryptoAPISupported } from './webCryptoAPI.js';
-import {
-  safeTerminateWs,
-  WsTopicRequest,
-  WsTopicRequestOrStringTopic,
-} from './websocket/websocket-util.js';
-import { WsStore } from './websocket/WsStore.js';
-import {
-  WSConnectedResult,
-  WsConnectionStateEnum,
-} from './websocket/WsStore.types.js';
-⋮----
-interface WSClientEventMap<WsKey extends string> {
-  /** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
-  open: (evt: {
-    wsKey: WsKey;
-    event: any;
-    wsUrl: string;
-    ws: WebSocket;
-  }) => void /** Reconnecting a dropped connection */;
-  reconnect: (evt: { wsKey: WsKey; event: any }) => void;
-  /** Successfully reconnected a connection that dropped */
-  reconnected: (evt: {
-    wsKey: WsKey;
-    event: any;
-    wsUrl: string;
-    ws: WebSocket;
-  }) => void;
-  /** Connection closed */
-  close: (evt: { wsKey: WsKey; event: any }) => void;
-  /** Received reply to websocket command (e.g. after subscribing to topics) */
-  response: (response: any & { wsKey: WsKey }) => void;
-  /** Received data for topic */
-  update: (response: any & { wsKey: WsKey }) => void;
-  /** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
-  exception: (response: any & { wsKey: WsKey }) => void;
-  error: (response: any & { wsKey: WsKey }) => void;
-  /** Confirmation that a connection successfully authenticated */
-  authenticated: (event: { wsKey: WsKey; event: any }) => void;
-}
-⋮----
-/** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
-⋮----
-}) => void /** Reconnecting a dropped connection */;
-⋮----
-/** Successfully reconnected a connection that dropped */
-⋮----
-/** Connection closed */
-⋮----
-/** Received reply to websocket command (e.g. after subscribing to topics) */
-⋮----
-/** Received data for topic */
-⋮----
-/** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
-⋮----
-/** Confirmation that a connection successfully authenticated */
-⋮----
-export interface EmittableEvent<TEvent = any> {
-  eventType: 'response' | 'update' | 'exception' | 'authenticated';
-  event: TEvent;
-}
-⋮----
-// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
-export interface BaseWebsocketClient<TWSKey extends string> {
-  on<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    listener: WSClientEventMap<TWSKey>[U],
-  ): this;
-
-  emit<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
-  ): boolean;
-}
-⋮----
-on<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    listener: WSClientEventMap<TWSKey>[U],
-  ): this;
-⋮----
-emit<U extends keyof WSClientEventMap<TWSKey>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
-  ): boolean;
-⋮----
-/**
- * Users can conveniently pass topics as strings or objects (object has topic name + optional params).
- *
- * This method normalises topics into objects (object has topic name + optional params).
- */
-function getNormalisedTopicRequests(
-  wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
-): WsTopicRequest<string>[]
-⋮----
-// passed as string, convert to object
-⋮----
-// already a normalised object, thanks to user
-⋮----
-/**
- * Base WebSocket abstraction layer. Handles connections, tracking each connection as a unique "WS Key"
- */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export abstract class BaseWebsocketClient<
-⋮----
-/**
-   * The WS connections supported by the client, each identified by a unique primary key
-   */
-⋮----
-/**
-   * State store to track a list of topics (topic requests) we are expected to be subscribed to if reconnected
-   */
-⋮----
-constructor(
-    options?: WSClientConfigurableOptions,
-    logger?: typeof DefaultLogger,
-  )
-⋮----
-// Some defaults:
-⋮----
-// Gate.io only has one connection (for both public & private). Auth works with every sub, not on connect, so this is turned off.
-⋮----
-// Gate.io requires auth to be added to every request, when subscribing to private topics. This is handled automatically.
-⋮----
-// Automatically re-auth WS API, if we were auth'd before and get reconnected
-⋮----
-// Check Web Crypto API support when credentials are provided and no custom sign function is used
-⋮----
-protected abstract isAuthOnConnectWsKey(wsKey: TWSKey): boolean;
-⋮----
-protected abstract sendPingEvent(wsKey: TWSKey, ws: WebSocket): void;
-⋮----
-protected abstract sendPongEvent(wsKey: TWSKey, ws: WebSocket): void;
-⋮----
-protected abstract isWsPing(data: any): boolean;
-⋮----
-protected abstract isWsPong(data: any): boolean;
-⋮----
-protected abstract getWsAuthRequestEvent(wsKey: TWSKey): Promise<object>;
-⋮----
-protected abstract isPrivateTopicRequest(
-    request: WsTopicRequest<string>,
-    wsKey: TWSKey,
-  ): boolean;
-⋮----
-protected abstract getPrivateWSKeys(): TWSKey[];
-⋮----
-protected abstract getWsUrl(wsKey: TWSKey): string;
-⋮----
-protected abstract getMaxTopicsPerSubscribeEvent(
-    wsKey: TWSKey,
-  ): number | null;
-⋮----
-/**
-   * Returns a list of string events that can be individually sent upstream to complete subscribing/unsubscribing/etc to these topics
-   */
-protected abstract getWsOperationEventsForTopics(
-    topics: WsTopicRequest<string>[],
-    wsKey: TWSKey,
-    operation: WsOperation,
-  ): Promise<string[]>;
-⋮----
-/**
-   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
-   */
-protected abstract resolveEmittableEvents(
-    wsKey: TWSKey,
-    event: MessageEventLike,
-  ): EmittableEvent[];
-⋮----
-/**
-   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
-   */
-protected abstract connectAll(): Promise<WSConnectedResult | undefined>[];
-⋮----
-protected isPrivateWsKey(wsKey: TWSKey): boolean
-⋮----
-/** Returns auto-incrementing request ID, used to track promise references for async requests */
-protected getNewRequestId(): string
-⋮----
-protected abstract sendWSAPIRequest(
-    wsKey: TWSKey,
-    channel: string,
-    params?: any,
-  ): Promise<unknown>;
-⋮----
-protected abstract sendWSAPIRequest(
-    wsKey: TWSKey,
-    channel: string,
-    params: any,
-  ): Promise<unknown>;
-⋮----
-public getTimeOffsetMs()
-⋮----
-// TODO: not implemented
-public setTimeOffsetMs(newOffset: number)
-⋮----
-/**
-   * Don't call directly! Use subscribe() instead!
-   *
-   * Subscribe to one or more topics on a WS connection (identified by WS Key).
-   *
-   * - Topics are automatically cached
-   * - Connections are automatically opened, if not yet connected
-   * - Authentication is automatically handled
-   * - Topics are automatically resubscribed to, if something happens to the connection, unless you call unsubsribeTopicsForWsKey(topics, key).
-   *
-   * @param wsRequests array of topics to subscribe to
-   * @param wsKey ws key referring to the ws connection these topics should be subscribed on
-   */
-protected subscribeTopicsForWsKey(
-    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
-    wsKey: TWSKey,
-  )
-⋮----
-// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
-⋮----
-// start connection process if it hasn't yet begun. Topics are automatically subscribed to on-connect
-⋮----
-// Subscribe should happen automatically once connected, nothing to do here after topics are added to wsStore.
-⋮----
-/**
-       * Are we in the process of connection? Nothing to send yet.
-       */
-⋮----
-// We're connected. Check if auth is needed and if already authenticated
-⋮----
-/**
-       * If not authenticated yet and auth is required, don't request topics yet.
-       *
-       * Auth should already automatically be in progress, so no action needed from here. Topics will automatically subscribe post-auth success.
-       */
-⋮----
-// Finally, request subscription to topics if the connection is healthy and ready
-⋮----
-protected unsubscribeTopicsForWsKey(
-    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
-    wsKey: TWSKey,
-  )
-⋮----
-// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
-⋮----
-// If not connected, don't need to do anything.
-// Removing the topic from the store is enough to stop it from being resubscribed to on reconnect.
-⋮----
-// We're connected. Check if auth is needed and if already authenticated
-⋮----
-/**
-       * If not authenticated yet and auth is required, don't need to do anything.
-       * We don't subscribe to topics until auth is complete anyway.
-       */
-⋮----
-// Finally, request subscription to topics if the connection is healthy and ready
-⋮----
-/**
-   * Splits topic requests into two groups, public & private topic requests
-   */
-private sortTopicRequestsIntoPublicPrivate(
-    wsTopicRequests: WsTopicRequest<string>[],
-    wsKey: TWSKey,
-  ): {
-    publicReqs: WsTopicRequest<string>[];
-    privateReqs: WsTopicRequest<string>[];
-  }
-⋮----
-/** Get the WsStore that tracks websockets & topics */
-public getWsStore(): WsStore<TWSKey, WsTopicRequest<string>>
-⋮----
-public close(wsKey: TWSKey, force?: boolean)
-⋮----
-public closeAll(force?: boolean)
-⋮----
-public isConnected(wsKey: TWSKey): boolean
-⋮----
-/**
-   * Request connection to a specific websocket, instead of waiting for automatic connection.
-   */
-protected async connect(
-    wsKey: TWSKey,
-  ): Promise<WSConnectedResult | undefined>
-⋮----
-private connectToWsUrl(url: string, wsKey: TWSKey): WebSocket
-⋮----
-private parseWsError(context: string, error: any, wsKey: TWSKey)
-⋮----
-/** Get a signature, build the auth request and send it */
-private async sendAuthRequest(wsKey: TWSKey): Promise<unknown>
-⋮----
-// console.log('ws auth req', request);
-⋮----
-private reconnectWithDelay(wsKey: TWSKey, connectionDelayMs: number)
-⋮----
-private ping(wsKey: TWSKey)
-⋮----
-private clearTimers(wsKey: TWSKey)
-⋮----
-// Send a ping at intervals
-private clearPingTimer(wsKey: TWSKey)
-⋮----
-// Expect a pong within a time limit
-private clearPongTimer(wsKey: TWSKey)
-⋮----
-// this.logger.trace(`Cleared pong timeout for "${wsKey}"`);
-⋮----
-// this.logger.trace(`No active pong timer for "${wsKey}"`);
-⋮----
-/**
-   * Simply builds and sends subscribe events for a list of topics for a ws key
-   *
-   * @private Use the `subscribe(topics)` or `subscribeTopicsForWsKey(topics, wsKey)` method to subscribe to topics. Send WS message to subscribe to topics.
-   */
-private async requestSubscribeTopics(
-    wsKey: TWSKey,
-    topics: WsTopicRequest<string>[],
-  )
-⋮----
-// Automatically splits requests into smaller batches, if needed
-⋮----
-`Subscribing to ${topics.length} "${wsKey}" topics in ${subscribeWsMessages.length} batches.`, // Events: "${JSON.stringify(topics)}"
-⋮----
-// console.log(`batches: `, JSON.stringify(subscribeWsMessages, null, 2));
-⋮----
-// this.logger.trace(`Sending batch via message: "${wsMessage}"`);
-⋮----
-/**
-   * Simply builds and sends unsubscribe events for a list of topics for a ws key
-   *
-   * @private Use the `unsubscribe(topics)` method to unsubscribe from topics. Send WS message to unsubscribe from topics.
-   */
-private async requestUnsubscribeTopics(
-    wsKey: TWSKey,
-    wsTopicRequests: WsTopicRequest<string>[],
-  )
-⋮----
-/**
-   * Try sending a string event on a WS connection (identified by the WS Key)
-   */
-public tryWsSend(
-    wsKey: TWSKey,
-    wsMessage: string,
-    throwExceptions?: boolean,
-  )
-⋮----
-private async onWsOpen(
-    event: any,
-    wsKey: TWSKey,
-    url: string,
-    ws: WebSocket,
-  )
-⋮----
-// Resolve & cleanup deferred "connection attempt in progress" promise
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-// Remove before resolving, in case there's more requests queued
-⋮----
-// Some websockets require an auth packet to be sent after opening the connection
-⋮----
-// Reconnect to topics known before it connected
-⋮----
-// Request sub to public topics, if any
-⋮----
-// Request sub to private topics, if auth on connect isn't needed
-⋮----
-// If enabled, automatically reauth WS API if reconnected
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-/**
-   * Handle subscription to private topics _after_ authentication successfully completes asynchronously.
-   *
-   * Only used for exchanges that require auth before sending private topic subscription requests
-   */
-private onWsAuthenticated(
-    wsKey: TWSKey,
-    event: { isWSAPI?: boolean; WSAPIAuthChannel?: string },
-  )
-⋮----
-// Resolve & cleanup deferred "auth attempt in progress" promise
-⋮----
-// Remove before continuing, in case there's more requests queued
-⋮----
-private onWsMessage(event: unknown, wsKey: TWSKey, ws: WebSocket)
-⋮----
-// any message can clear the pong timer - wouldn't get a message if the ws wasn't working
-⋮----
-// console.log(`raw event: `, { data, dataType, emittableEvents });
-⋮----
-private onWsClose(event: unknown, wsKey: TWSKey)
-⋮----
-// unintentional close, attempt recovery
-⋮----
-// clean up any pending promises for this connection
-⋮----
-// intentional close - clean up
-// clean up any pending promises for this connection
-⋮----
-// clean up any pending promises for this connection
-⋮----
-// This was an intentional close, delete all state for this connection, as if it never existed:
-⋮----
-private getWs(wsKey: TWSKey)
-⋮----
-private setWsState(wsKey: TWSKey, state: WsConnectionStateEnum)
-⋮----
-/**
-   * Promise-driven method to assert that a ws has successfully connected (will await until connection is open)
-   */
-protected async assertIsConnected(wsKey: TWSKey): Promise<unknown>
-⋮----
-// Already in progress? Await shared promise and retry
-⋮----
-// Start connection, it should automatically store/return a promise.
-⋮----
-/**
-   * Promise-driven method to assert that a ws has been successfully authenticated (will await until auth is confirmed)
-   */
-public async assertIsAuthenticated(wsKey: TWSKey): Promise<unknown>
-⋮----
-// Already in progress? Await shared promise and retry
-⋮----
-// this.logger.trace('assertIsAuthenticated(): ok');
-⋮----
-// Start authentication, it should automatically store/return a promise.
-
-================
-File: src/types/request/spot.ts
-================
-/**==========================================================================================================================
- * SPOT
- * ==========================================================================================================================
- */
-⋮----
-/** Limit-order take-profit / stop-loss on create */
-export interface SpotOrderTPSL {
-  trigger_price: string;
-  order_price: string;
-}
-⋮----
-/** Limit-order take-profit / stop-loss on amend; `{}` cancels, `null` leaves unchanged */
-export type PatchSpotOrderTPSL = SpotOrderTPSL | {} | null;
-⋮----
-export interface GetSpotOrderBookReq {
-  currency_pair: string;
-  interval?: string;
-  limit?: number;
-  with_id?: boolean;
-}
-⋮----
-export interface GetSpotTradesReq {
-  currency_pair: string;
-  limit?: number;
-  last_id?: string;
-  reverse?: boolean;
-  from?: number;
-  to?: number;
-  page?: number;
-}
-⋮----
-export interface GetSpotCandlesReq {
-  currency_pair: string;
-  limit?: number;
-  from?: number;
-  to?: number;
-  interval?:
-    | '1s'
-    | '10s'
-    | '1m'
-    | '5m'
-    | '15m'
-    | '30m'
-    | '1h'
-    | '4h'
-    | '8h'
-    | '1d'
-    | '7d'
-    | '30d';
-}
-⋮----
-export interface GetSpotAccountBookReq {
-  currency?: string;
-  from?: number;
-  to?: number;
-  page?: number;
-  limit?: number;
-  /**
-   * BizType / business type filter. Sub-account transfer internal BizType values include
-   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
-   */
-  type?: string;
-  code?: string;
-}
-⋮----
-/**
-   * BizType / business type filter. Sub-account transfer internal BizType values include
-   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
-   */
-⋮----
-export interface SubmitSpotClosePosCrossDisabledReq {
-  text?: string;
-  currency_pair: string;
-  amount: string;
-  price: string;
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-}
-⋮----
-export interface GetSpotOrdersReq {
-  currency_pair: string;
-  status: 'open' | 'finished';
-  page?: number;
-  limit?: number;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  from?: number;
-  to?: number;
-  side?: 'buy' | 'sell';
-}
-⋮----
-export interface CancelSpotBatchOrdersReq {
-  currency_pair: string;
-  id: string;
-  account?: 'cross_margin';
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-}
-⋮----
-export interface DeleteSpotOrderReq {
-  order_id: string;
-  currency_pair: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-  xGateExptime?: number;
-}
-⋮----
-export interface GetSpotOrderReq {
-  order_id: string;
-  currency_pair: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-}
-⋮----
-export interface GetSpotTradingHistoryReq {
-  currency_pair?: string;
-  limit?: number;
-  page?: number;
-  order_id?: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  from?: number;
-  to?: number;
-}
-⋮----
-export interface UpdateSpotBatchOrdersReq {
-  order_id?: string;
-  currency_pair?: string;
-  amount?: string;
-  price?: string;
-  amend_text?: string;
-  stop_loss?: PatchSpotOrderTPSL;
-  stop_profit?: PatchSpotOrderTPSL;
-}
-⋮----
-export interface GetSpotInsuranceHistoryReq {
-  business: 'margin' | 'unified';
-  currency: string;
-  from: number;
-  to: number;
-  page?: number;
-  limit?: number;
-}
-⋮----
-export interface CancelAllSpotPriceTriggeredOrdersReq {
-  market?: string;
-  account?: 'normal' | 'margin' | 'cross_margin';
-}
-⋮----
-export interface GetSpotAutoOrdersReq {
-  status: 'open' | 'finished';
-  market?: string;
-  account?: 'normal' | 'margin' | 'cross_margin' | 'unified';
-  limit?: number;
-  offset?: number;
-}
-⋮----
-export interface SubmitSpotOrderReq {
-  xGateExptime?: number;
-  side: 'buy' | 'sell';
-  amount: string;
-  text?: string;
-  currency_pair: string;
-  type?: 'limit' | 'market';
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  price?: string;
-  time_in_force?: 'gtc' | 'ioc' | 'poc' | 'fok';
-  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
-  rpi_taker_access?: boolean;
-  iceberg?: string;
-  auto_borrow?: boolean;
-  auto_repay?: boolean;
-  /** Redeem Simple Earn funds when placing an order */
-  use_earn?: boolean | null;
-  stp_act?: string;
-  action_mode?: string;
-  stop_loss?: PatchSpotOrderTPSL;
-  stop_profit?: PatchSpotOrderTPSL;
-  post_only?: boolean;
-  trade_quote?: string;
-}
-⋮----
-/** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
-⋮----
-/** Redeem Simple Earn funds when placing an order */
-⋮----
-export interface UpdateSpotOrderReq {
-  xGateExptime?: number;
-  order_id: string;
-  currency_pair: string;
-  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
-  amount?: string;
-  price?: string;
-  amend_text?: string;
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-  stop_loss?: PatchSpotOrderTPSL;
-  stop_profit?: PatchSpotOrderTPSL;
-}
-⋮----
-/** GET /spot/pov_orders */
-export interface GetSpotPovOrdersReq {
-  status: 'open' | 'finished';
-  currency_pair?: string;
-  side?: 'buy' | 'sell';
-  page?: number;
-  limit?: number;
-}
-⋮----
-/** POST /spot/pov_orders */
-export interface CreateSpotPovOrderReq {
-  currency_pair: string;
-  side: 'buy' | 'sell';
-  amount: string;
-  participation_rate: 5 | 10 | 20 | 40;
-  ttl: '1h' | '6h' | '12h' | '1d' | '2d' | '3d' | '4d' | '5d' | '6d' | '7d';
-  limit_price?: string;
-  trigger_price?: string;
-  text?: string;
-}
-⋮----
-/** DELETE /spot/pov_orders */
-export interface CancelSpotPovOrdersReq {
-  currency_pair?: string;
-}
-
-================
 File: src/types/response/otc.ts
 ================
 /**==========================================================================================================================
@@ -11369,6 +10426,1073 @@ export interface CreateOTCUploadPreUploadResp {
   message?: string;
   timestamp?: number;
   data?: CreateOTCUploadPreUploadData;
+}
+
+================
+File: src/index.ts
+================
+// Request Types
+⋮----
+// Response Types
+⋮----
+// Websockets Types
+⋮----
+// Shared Types
+
+================
+File: src/WebsocketClient.ts
+================
+import { BaseWebsocketClient, EmittableEvent } from './lib/BaseWSClient.js';
+import { neverGuard } from './lib/misc-util.js';
+import { CHANNEL_ID, MessageEventLike } from './lib/requestUtils.js';
+import {
+  SignAlgorithm,
+  SignEncodeMethod,
+  signMessage,
+} from './lib/webCryptoAPI.js';
+import {
+  getPrivateFuturesTopics,
+  getPrivateOptionsTopics,
+  getPrivateSpotTopics,
+  getPromiseRefForWSAPIRequest,
+  WS_BASE_URL_MAP,
+  WS_KEY_MAP,
+  WsKey,
+  WsMarket,
+  WsTopicRequest,
+} from './lib/websocket/websocket-util.js';
+import { DEFERRED_PROMISE_REF } from './lib/websocket/WsStore.js';
+import { WSConnectedResult } from './lib/websocket/WsStore.types.js';
+import {
+  WSAPIRequest,
+  WsOperation,
+  WsRequestOperationGate,
+  WsRequestPing,
+} from './types/websockets/requests.js';
+import {
+  WsAPITopicRequestParamMap,
+  WsAPITopicResponseMap,
+  WSAPIWsKey,
+  WsAPIWsKeyTopicMap,
+} from './types/websockets/wsAPI.js';
+⋮----
+export interface WSAPIRequestFlags {
+  /** If true, will skip auth requirement for WS API connection */
+  authIsOptional?: boolean | undefined;
+}
+⋮----
+/** If true, will skip auth requirement for WS API connection */
+⋮----
+/**
+ * WS topics are always a string for gate. Some exchanges use complex objects
+ */
+export type WsTopic = string;
+⋮----
+export class WebsocketClient extends BaseWebsocketClient<WsKey>
+⋮----
+/**
+   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library.
+   *
+   * Returns array of promises that individually resolve when each connection is successfully opened.
+   */
+public connectAll(): Promise<WSConnectedResult | undefined>[]
+⋮----
+/**
+   * Ensures the WS API connection is active and ready.
+   *
+   * You do not need to call this, but if you call this before making any WS API requests,
+   * it can accelerate the first request (by preparing the connection in advance).
+   * A rejected login rejects waiting requests and clears the login attempt so a later call can retry
+   * (not when authPrivateConnectionsOnConnect is enabled; failures are then only emitted as exceptions).
+   */
+public connectWSAPI(wsKey: WSAPIWsKey, skipAuth?: boolean): Promise<unknown>
+⋮----
+/** This call automatically ensures the connection is active AND authenticated before resolving */
+⋮----
+/**
+   * Request subscription to one or more topics. Pass topics as either an array of strings, or array of objects (if the topic has parameters).
+   * Objects should be formatted as {topic: string, params: object}.
+   *
+   * - Subscriptions are automatically routed to the correct websocket connection.
+   * - Authentication/connection is automatic.
+   * - Resubscribe after network issues is automatic.
+   *
+   * Call `unsubscribe(topics)` to remove topics
+   */
+public subscribe(
+    requests:
+      | (WsTopicRequest<WsTopic> | WsTopic)
+      | (WsTopicRequest<WsTopic> | WsTopic)[],
+    wsKey: WsKey,
+  )
+⋮----
+/**
+   * Unsubscribe from one or more topics. Similar to subscribe() but in reverse.
+   *
+   * - Requests are automatically routed to the correct websocket connection.
+   * - These topics will be removed from the topic cache, so they won't be subscribed to again.
+   */
+public unsubscribe(
+    requests:
+      | (WsTopicRequest<WsTopic> | WsTopic)
+      | (WsTopicRequest<WsTopic> | WsTopic)[],
+    wsKey: WsKey,
+  )
+⋮----
+/**
+   * WS API Methods - similar to the REST API, but via WebSockets
+   */
+⋮----
+/**
+   * Send a Websocket API event on a connection. Returns a promise that resolves on reply.
+   *
+   * Returned promise is rejected if an exception is detected in the reply OR the connection disconnects for any reason (even if automatic reconnect will happen).
+   *
+   * After a fresh connection, you should always send a login request first.
+   *
+   * If you authenticated once and you're reconnected later (e.g. connection temporarily lost), the SDK will by default automatically:
+   * - Detect you were authenticated to the WS API before
+   * - Try to re-authenticate (up to 5 times, in case something (bad timestamp) goes wrong)
+   * - If it succeeds, it will emit the 'authenticated' event.
+   * - If it fails and gives up, it will emit an 'exception' event (type: 'wsapi.auth', reason: detailed text).
+   *
+   * You can turn off the automatic re-auth WS API logic using `reauthWSAPIOnReconnect: false` in the WSClient config.
+   *
+   * @param wsKey - The connection this event is for (e.g. "spotV4" | "perpFuturesUSDTV4" | "perpFuturesBTCV4" | "deliveryFuturesUSDTV4" | "deliveryFuturesBTCV4" | "optionsV4")
+   * @param channel - The channel this event is for (e.g. "spot.login" to authenticate)
+   * @param params - Any request parameters for the payload (contents of req_param in the docs). Signature generation is automatic, only send parameters such as order ID as per the docs.
+   * @returns Promise - tries to resolve with async WS API response. Rejects if disconnected or exception is seen in async WS API response
+   */
+⋮----
+// This overload allows the caller to omit the 3rd param, if it isn't required (e.g. for the login call)
+async sendWSAPIRequest<
+    TWSKey extends keyof WsAPIWsKeyTopicMap,
+    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
+    TWSParams extends
+      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
+    TWSAPIResponse extends
+      | WsAPITopicResponseMap[TWSChannel]
+      | object = WsAPITopicResponseMap[TWSChannel],
+  >(
+    wsKey: TWSKey,
+    channel: TWSChannel,
+    params?: TWSParams extends void | never ? undefined : TWSParams,
+    requestFlags?: WSAPIRequestFlags,
+  ): Promise<TWSAPIResponse>;
+⋮----
+async sendWSAPIRequest<
+    TWSKey extends keyof WsAPIWsKeyTopicMap = keyof WsAPIWsKeyTopicMap,
+    TWSChannel extends WsAPIWsKeyTopicMap[TWSKey] = WsAPIWsKeyTopicMap[TWSKey],
+    TWSParams extends
+      WsAPITopicRequestParamMap[TWSChannel] = WsAPITopicRequestParamMap[TWSChannel],
+    TWSAPIResponse = object,
+  >(
+    wsKey: TWSKey,
+    channel: TWSChannel,
+    params: TWSParams & { signRequest?: boolean },
+    requestFlags?: WSAPIRequestFlags,
+  ): Promise<any>
+⋮----
+// Some commands don't require authentication.
+⋮----
+// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey})...');
+⋮----
+// this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
+⋮----
+// id: timeInSeconds,
+⋮----
+/**
+     * Some WS API requests require a timestamp to be included. assertIsConnected and assertIsAuthenticated
+     * can introduce a small delay before the actual request is sent, if not connected before that request is
+     * made. This can lead to a curious race condition, where the request timestamp is before
+     * the "authorizedSince" timestamp - as such, binance does not recognise the session as already authenticated.
+     *
+     * The below mechanism measures any delay introduced from the assert calls, and if the request includes a timestamp,
+     * it offsets that timestamp by the delay.
+     */
+⋮----
+// Sign request
+⋮----
+// Store deferred promise
+⋮----
+// Enrich returned promise with request context for easier debugging
+⋮----
+// throw e;
+⋮----
+// Send event
+⋮----
+// Return deferred promise, so caller can await this call
+⋮----
+/**
+   *
+   * Internal methods - not intended for public use
+   *
+   */
+⋮----
+protected getWsUrl(wsKey: WsKey): string
+⋮----
+protected sendPingEvent(wsKey: WsKey): void
+⋮----
+protected sendPongEvent(wsKey: WsKey)
+⋮----
+// Send a protocol layer pong
+⋮----
+// NOT IN USE for gate.io, pings for gate are protocol layer pings
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+protected isWsPing(_msg: any): boolean
+⋮----
+protected isWsPong(msg: any): boolean
+⋮----
+/**
+   * Parse incoming events into categories, before emitting to the user
+   */
+protected resolveEmittableEvents(
+    wsKey: WsKey,
+    event: MessageEventLike,
+  ): EmittableEvent[]
+⋮----
+// WS API Exception
+⋮----
+// Login requests made by connectWSAPI() use the shared auth promise,
+// rather than a request-specific promise. Reject all callers waiting
+// for that login and remove it so the next call can authenticate again.
+// Skipped when authPrivateConnectionsOnConnect is enabled: the shared
+// on-open handler awaits this promise without a catch, so rejecting it
+// there would surface as an unhandled rejection.
+⋮----
+// WS API Success
+⋮----
+// Most events use "event: 'update'" for topic updates
+// The legacy "futures.order_book" topic uses "all" for this field
+// 'futures.obu' is used for the orderbook v2 event. Oddly in a different structure than the other topics.
+⋮----
+// These are request/reply pattern events (e.g. after subscribing to topics or authenticating)
+⋮----
+// Request/reply pattern for authentication success
+⋮----
+/**
+   * Determines if a topic is for a private channel, using a hardcoded list of strings
+   */
+protected isPrivateTopicRequest(
+    request: WsTopicRequest<string>,
+    wsKey: WsKey,
+  ): boolean
+⋮----
+// No private announcements channels
+⋮----
+/**
+   * Not in use for gate.io
+   */
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+protected getWsMarketForWsKey(_wsKey: WsKey): WsMarket
+⋮----
+/**
+   * Not in use for gate.io
+   */
+protected getPrivateWSKeys(): WsKey[]
+⋮----
+protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
+⋮----
+/** Force subscription requests to be sent in smaller batches, if a number is returned */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+protected getMaxTopicsPerSubscribeEvent(_wsKey: WsKey): number | null
+⋮----
+/**
+   * Map one or more topics into fully prepared "subscribe request" events (already stringified and ready to send)
+   */
+protected async getWsOperationEventsForTopics(
+    topics: WsTopicRequest<string>[],
+    wsKey: WsKey,
+    operation: WsOperation,
+  ): Promise<string[]>
+⋮----
+// console.log(new Date(), `called getWsSubscribeEventsForTopics()`, topics);
+// console.trace();
+⋮----
+// Events that are ready to send (usually stringified JSON)
+⋮----
+/**
+   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
+   */
+private async getWsRequestEvents(
+    market: WsMarket,
+    operation: WsOperation,
+    requests: WsTopicRequest<string>[],
+    wsKey: WsKey,
+  ): Promise<WsRequestOperationGate<WsTopic>[]>
+⋮----
+// If private topic request, build auth part for request
+⋮----
+// No key or secret, push event as failed
+⋮----
+private async signMessage(
+    paramsStr: string,
+    secret: string,
+    method: 'hex' | 'base64',
+    algorithm: SignAlgorithm,
+  ): Promise<string>
+⋮----
+protected async getWsAuthRequestEvent(wsKey: WsKey): Promise<object>
+⋮----
+// id: timeInSeconds,
+⋮----
+/**
+   *
+   * @param requestEvent
+   * @returns A signed updated WS API request object, ready to be sent
+   */
+private async signWSAPIRequest<TRequestParams = object>(
+    requestEvent: WSAPIRequest<TRequestParams>,
+  ): Promise<WSAPIRequest<TRequestParams>>
+
+================
+File: src/types/request/futures.ts
+================
+/**==========================================================================================================================
+ * FUTURES
+ * ==========================================================================================================================
+ */
+⋮----
+export type FuturesSettle = 'btc' | 'usdt' | 'usd' | 'usd1';
+⋮----
+export interface GetFuturesOrderBookReq {
+  settle: FuturesSettle;
+  contract: string;
+  interval?: string;
+  limit?: number;
+  with_id?: boolean;
+}
+⋮----
+export interface GetFuturesTradesReq {
+  settle: FuturesSettle;
+  contract: string;
+  limit?: number;
+  offset?: number;
+  last_id?: string;
+  from?: number;
+  to?: number;
+}
+⋮----
+export interface GetFuturesCandlesReq {
+  settle: FuturesSettle;
+  contract: string;
+  from?: number;
+  to?: number;
+  limit?: number;
+  interval?: string;
+}
+⋮----
+export interface GetFuturesStatsReq {
+  settle: FuturesSettle;
+  contract: string;
+  from?: number;
+  interval?: string;
+  limit?: number;
+}
+⋮----
+export interface GetFundingRatesReq {
+  settle: FuturesSettle;
+  contract: string;
+  limit?: number;
+  from?: number;
+  to?: number;
+}
+⋮----
+export interface BatchFundingRatesReq {
+  settle: 'btc' | 'usdt' | 'usd1';
+  contracts: string[];
+}
+⋮----
+export interface GetLiquidationHistoryReq {
+  settle: FuturesSettle;
+  contract?: string;
+  from?: number;
+  to?: number;
+  limit?: number;
+}
+⋮----
+export interface GetRiskLimitTiersReq {
+  settle: FuturesSettle;
+  contract: string;
+  limit?: number;
+  offset?: number;
+}
+⋮----
+export interface GetRiskLimitTableReq {
+  settle: FuturesSettle;
+  table_id: string;
+}
+⋮----
+/** Change types for `GET /futures/{settle}/account_book`. */
+export type FuturesAccountBookType =
+  | 'dnw'
+  | 'pnl'
+  | 'fee'
+  | 'refr'
+  | 'fund'
+  | 'point_dnw'
+  | 'point_fee'
+  | 'point_refr'
+  | 'bonus_offset'
+  | 'dividend'; // v4.106.147: dividend payout
+⋮----
+| 'dividend'; // v4.106.147: dividend payout
+⋮----
+export interface GetFuturesAccountBookReq {
+  settle: FuturesSettle;
+  contract?: string;
+  limit?: number;
+  offset?: number;
+  from?: number;
+  to?: number;
+  type?: FuturesAccountBookType;
+}
+⋮----
+export interface GetFuturesADLRiskStatesReq {
+  settle: 'btc' | 'usdt' | 'usd1';
+}
+⋮----
+export interface GetFuturesPositionsReq {
+  settle: FuturesSettle;
+  holding?: boolean;
+  limit?: number; // deprecated, use positions_limit instead
+  positions_limit?: number; // v4.106.104: Replaces limit; omit to return full list, explicit values capped at 1-100
+  offset?: number;
+  position_side?: string; // v4.105.3: Add position_side parameter for hedge mode support
+  hedge_mode?: boolean; // v4.104.3: Add hedge_mode parameter
+}
+⋮----
+limit?: number; // deprecated, use positions_limit instead
+positions_limit?: number; // v4.106.104: Replaces limit; omit to return full list, explicit values capped at 1-100
+⋮----
+position_side?: string; // v4.105.3: Add position_side parameter for hedge mode support
+hedge_mode?: boolean; // v4.104.3: Add hedge_mode parameter
+⋮----
+export interface UpdateDualModePositionMarginReq {
+  settle: FuturesSettle;
+  contract: string;
+  change: string;
+  dual_side: 'dual_long' | 'dual_short';
+}
+⋮----
+export interface UpdateDualModePositionLeverageReq {
+  settle: FuturesSettle;
+  contract: string;
+  leverage: string;
+  cross_leverage_limit?: string;
+}
+⋮----
+export interface SubmitFuturesOrderReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  contract: string;
+  size: number;
+  iceberg?: number;
+  price?: string;
+  close?: boolean;
+  reduce_only?: boolean;
+  tif?: string;
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+  rpi_taker_access?: boolean;
+  text?: string;
+  auto_size?: string;
+  stp_act?: string;
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+  tpsl_tp_trigger_price?: string;
+  tpsl_sl_trigger_price?: string;
+  /** BBO price type for the take-profit leg */
+  tpsl_tp_bbo_type?: string;
+  /** BBO price type for the stop-loss leg */
+  tpsl_sl_bbo_type?: string;
+  pos_margin_mode?: 'isolated' | 'cross';
+}
+⋮----
+/** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+⋮----
+/** BBO price type for the take-profit leg */
+⋮----
+/** BBO price type for the stop-loss leg */
+⋮----
+export interface SubmitFuturesBBOOrderReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  contract: string;
+  size: number;
+  /** buy selects the ask side; sell selects the bid side */
+  direction: 'buy' | 'sell';
+  /** Order book level, maximum 20 */
+  level: number;
+  iceberg?: number;
+  close?: boolean;
+  reduce_only?: boolean;
+  tif?: 'gtc' | 'ioc' | 'poc' | 'fok';
+  text?: string;
+  auto_size?: 'close_long' | 'close_short';
+  stp_act?: 'co' | 'cn' | 'cb' | '-';
+  pid?: number;
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK only; defaults to false. */
+  rpi_taker_access?: boolean;
+}
+⋮----
+/** buy selects the ask side; sell selects the bid side */
+⋮----
+/** Order book level, maximum 20 */
+⋮----
+/** Request RPI taker eligibility through Speed Bump. IOC/FOK only; defaults to false. */
+⋮----
+export interface SubmitFuturesBatchOrdersReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  orders: Omit<SubmitFuturesOrderReq, 'rpi_taker_access'>[];
+}
+⋮----
+export interface GetFuturesOrdersReq {
+  settle: FuturesSettle;
+  contract?: string;
+  status: string;
+  limit?: number;
+  offset?: number;
+  last_id?: string;
+}
+⋮----
+export interface DeleteAllFuturesOrdersReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  contract: string;
+  side?: string;
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+}
+⋮----
+export interface GetFuturesOrdersByTimeRangeReq {
+  settle: FuturesSettle;
+  contract?: string;
+  from?: number;
+  to?: number;
+  limit?: number;
+  offset?: number;
+}
+⋮----
+export interface UpdateFuturesOrderReq {
+  xGateExptime?: number;
+  settle: FuturesSettle;
+  order_id: string;
+  size?: number;
+  price?: string;
+  amend_text?: string;
+}
+⋮----
+export interface GetFuturesTradingHistoryReq {
+  settle: FuturesSettle;
+  contract?: string;
+  order?: number;
+  limit?: number;
+  offset?: number;
+  last_id?: string;
+}
+⋮----
+export interface GetFuturesTradingHistoryByTimeRangeReq {
+  settle: FuturesSettle;
+  contract?: string;
+  from?: number;
+  to?: number;
+  limit?: number;
+  offset?: number;
+  role?: 'maker' | 'taker';
+}
+⋮----
+export interface GetFuturesPositionHistoryReq {
+  settle: FuturesSettle;
+  contract?: string;
+  limit?: number;
+  offset?: number;
+  from?: number;
+  to?: number;
+  side?: 'long' | 'short';
+  pnl?: string;
+}
+⋮----
+export interface GetFuturesLiquidationHistoryReq {
+  settle: FuturesSettle;
+  contract?: string;
+  limit?: number;
+  at?: number;
+}
+⋮----
+export interface SubmitFuturesTriggeredOrderReq {
+  initial: {
+    contract: string;
+    size?: number;
+    /** Decimal contract size; if both `size` and `amount` are set, `amount` takes precedence */
+    amount?: string;
+    price: string; // Required: Order price. Set to 0 to use market price
+    close?: boolean;
+    tif?: 'gtc' | 'ioc';
+    text?: string;
+    reduce_only?: boolean;
+    auto_size?: string;
+  };
+  trigger: {
+    /** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
+    strategy_type?: 0 | 1;
+    /** Reference price: 0: last trade, 1: mark, 2: index. */
+    price_type?: 0 | 1 | 2;
+    /** Threshold used by the trigger condition. */
+    price: string;
+    /**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
+    rule: 1 | 2;
+    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
+    expiration?: number;
+  };
+  order_type?:
+    | 'close-long-order'
+    | 'close-short-order'
+    | 'close-long-position'
+    | 'close-short-position'
+    | 'plan-close-long-position'
+    | 'plan-close-short-position';
+  settle: FuturesSettle;
+}
+⋮----
+/** Decimal contract size; if both `size` and `amount` are set, `amount` takes precedence */
+⋮----
+price: string; // Required: Order price. Set to 0 to use market price
+⋮----
+/** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
+⋮----
+/** Reference price: 0: last trade, 1: mark, 2: index. */
+⋮----
+/** Threshold used by the trigger condition. */
+⋮----
+/**
+     * 1: reference price >= trigger price; 2: reference price <= trigger price.
+     * At creation, the trigger price must be above the last price for 1, or below it for 2.
+     */
+⋮----
+/** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
+⋮----
+export interface CancelAllFuturesPriceTriggeredOrdersReq {
+  settle: FuturesSettle;
+  contract: string;
+}
+⋮----
+export interface GetFuturesAutoOrdersReq {
+  settle: FuturesSettle;
+  status: 'open' | 'finished';
+  contract?: string;
+  limit?: number;
+  offset?: number;
+}
+⋮----
+/**
+ * Modify contract order parameters
+ */
+export interface BatchAmendOrderReq {
+  order_id?: number; // Order id, order_id and text must contain at least one
+  text?: string; // User-defined order text, at least one of order_id and text must be passed
+  size?: number; // The new order size, including the executed order size
+  price?: string; // New order price
+  amend_text?: string; // Custom info during amending order
+}
+⋮----
+order_id?: number; // Order id, order_id and text must contain at least one
+text?: string; // User-defined order text, at least one of order_id and text must be passed
+size?: number; // The new order size, including the executed order size
+price?: string; // New order price
+amend_text?: string; // Custom info during amending order
+⋮----
+// v4.105.8: New GET /futures/{settle}/position_close_history endpoint request
+export interface GetFuturesPositionCloseHistoryReq {
+  settle: FuturesSettle;
+  contract?: string;
+  limit?: number;
+  offset?: number;
+  from?: number;
+  to?: number;
+}
+⋮----
+// v4.104.6: New GET /futures/{settle}/insurance endpoint request
+export interface GetFuturesInsuranceReq {
+  settle: FuturesSettle;
+  limit?: number;
+}
+⋮----
+export interface UpdateFuturesPriceTriggeredOrderReq {
+  settle: FuturesSettle;
+  order_id: number | string;
+  contract?: string;
+  size?: number;
+  /** Same semantics as `size` (decimal contract size) */
+  amount?: string;
+  price?: string;
+  /** When fully closing in single-position mode, set true */
+  close?: boolean;
+  trigger_price?: string;
+  /** Reference price: 0: last trade, 1: mark, 2: index. */
+  price_type?: 0 | 1 | 2;
+  auto_size?: string; // Not required in single position mode
+}
+⋮----
+/** Same semantics as `size` (decimal contract size) */
+⋮----
+/** When fully closing in single-position mode, set true */
+⋮----
+/** Reference price: 0: last trade, 1: mark, 2: index. */
+⋮----
+auto_size?: string; // Not required in single position mode
+⋮----
+/** GET /futures/{settle}/get_leverage/{contract} — v4.106.43: pos_margin_mode and dual_side required */
+export interface GetFuturesContractLeverageReq {
+  settle: FuturesSettle;
+  contract: string;
+  pos_margin_mode: 'isolated' | 'cross';
+  dual_side: 'dual_long' | 'dual_short';
+}
+⋮----
+/** Trail order (autoorder/v1/trail) request types */
+export interface CreateTrailOrderReq {
+  settle: 'btc' | 'usdt';
+  contract: string;
+  amount: string;
+  activation_price?: string;
+  is_gte?: boolean;
+  /** Activation price type, required: 1 latest, 2 index, 3 mark */
+  price_type: 1 | 2 | 3;
+  price_offset?: string;
+  reduce_only?: boolean;
+  position_related?: boolean;
+  text?: string;
+  pos_margin_mode?: string;
+  position_mode?: string;
+}
+⋮----
+/** Activation price type, required: 1 latest, 2 index, 3 mark */
+⋮----
+export interface TerminateTrailOrderReq {
+  settle: 'btc' | 'usdt';
+  id?: number;
+  text?: string;
+}
+⋮----
+export interface BatchTerminateTrailOrdersReq {
+  settle: 'btc' | 'usdt';
+  contract?: string;
+  related_position?: 1 | 2;
+}
+⋮----
+export interface GetTrailOrderListReq {
+  settle: 'btc' | 'usdt';
+  contract?: string;
+  is_finished?: boolean;
+  start_at?: number;
+  end_at?: number;
+  page_num?: number;
+  page_size?: number;
+  sort_by?: 1 | 2;
+  hide_cancel?: boolean;
+  related_position?: 1 | 2;
+  sort_by_trigger?: boolean;
+  reduce_only?: 1 | 2;
+  side?: 1 | 2;
+}
+⋮----
+export interface GetTrailOrderDetailReq {
+  settle: 'btc' | 'usdt';
+  id: number;
+}
+⋮----
+export interface UpdateTrailOrderReq {
+  settle: 'btc' | 'usdt';
+  id: number;
+  amount?: string;
+  activation_price?: string;
+  is_gte_str?: string;
+  price_type?: 0 | 1 | 2 | 3;
+  price_offset?: string;
+}
+⋮----
+export interface GetTrailOrderChangeLogReq {
+  settle: 'btc' | 'usdt';
+  id: number;
+  page_num?: number;
+  page_size?: number;
+}
+⋮----
+/** Chase limit order (autoorder/v1/chase) request types */
+export interface CreateChaseOrderReq {
+  settle: FuturesSettle;
+  contract: string;
+  amount: string;
+  price_limit: string;
+  offset_limit?: string;
+  reduce_only?: boolean;
+  text?: string;
+  is_dual_mode?: boolean;
+  price_type?: number;
+  price_gap_type?: number;
+  price_gap_value?: string;
+  pos_margin_mode?: 'isolated' | 'cross' | string;
+  position_mode?: string;
+}
+⋮----
+export interface StopChaseOrderReq {
+  settle: FuturesSettle;
+  id?: string;
+  text?: string;
+}
+⋮----
+export interface StopAllChaseOrdersReq {
+  settle: FuturesSettle;
+  contract?: string;
+  pos_margin_mode?: 'isolated' | 'cross' | string;
+}
+⋮----
+export interface GetChaseOrdersReq {
+  settle: FuturesSettle;
+  contract?: string;
+  is_finished?: boolean;
+  start_at?: number;
+  end_at?: number;
+  page_num?: number;
+  page_size?: number;
+  /** 1 ORDER_SORT_CREATED_AT, 2 ORDER_SORT_FINISHED_AT */
+  sort_by: 1 | 2;
+  hide_cancel?: boolean;
+  reduce_only?: 0 | 1 | 2;
+  side?: 0 | 1 | 2;
+}
+⋮----
+/** 1 ORDER_SORT_CREATED_AT, 2 ORDER_SORT_FINISHED_AT */
+⋮----
+export interface GetChaseOrderDetailReq {
+  settle: FuturesSettle;
+  id: string;
+}
+
+================
+File: src/types/request/spot.ts
+================
+/**==========================================================================================================================
+ * SPOT
+ * ==========================================================================================================================
+ */
+⋮----
+/** Limit-order take-profit / stop-loss on create */
+export interface SpotOrderTPSL {
+  trigger_price: string;
+  order_price: string;
+}
+⋮----
+/** Limit-order take-profit / stop-loss on amend; `{}` cancels, `null` leaves unchanged */
+export type PatchSpotOrderTPSL = SpotOrderTPSL | {} | null;
+⋮----
+export interface GetSpotOrderBookReq {
+  currency_pair: string;
+  interval?: string;
+  limit?: number;
+  with_id?: boolean;
+}
+⋮----
+export interface GetSpotTradesReq {
+  currency_pair: string;
+  limit?: number;
+  last_id?: string;
+  reverse?: boolean;
+  from?: number;
+  to?: number;
+  page?: number;
+}
+⋮----
+export interface GetSpotCandlesReq {
+  currency_pair: string;
+  limit?: number;
+  from?: number;
+  to?: number;
+  interval?:
+    | '1s'
+    | '10s'
+    | '1m'
+    | '5m'
+    | '15m'
+    | '30m'
+    | '1h'
+    | '4h'
+    | '8h'
+    | '1d'
+    | '7d'
+    | '30d';
+}
+⋮----
+export interface GetSpotAccountBookReq {
+  currency?: string;
+  from?: number;
+  to?: number;
+  page?: number;
+  limit?: number;
+  /**
+   * BizType / business type filter. Sub-account transfer internal BizType values include
+   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
+   */
+  type?: string;
+  code?: string;
+}
+⋮----
+/**
+   * BizType / business type filter. Sub-account transfer internal BizType values include
+   * 150215, 150216, 150217, 150218, 150219 (Subaccount Transfer); see Gate BizType reference.
+   */
+⋮----
+export interface SubmitSpotClosePosCrossDisabledReq {
+  text?: string;
+  currency_pair: string;
+  amount: string;
+  price: string;
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+}
+⋮----
+export interface GetSpotOrdersReq {
+  currency_pair: string;
+  status: 'open' | 'finished';
+  page?: number;
+  limit?: number;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  from?: number;
+  to?: number;
+  side?: 'buy' | 'sell';
+}
+⋮----
+export interface CancelSpotBatchOrdersReq {
+  currency_pair: string;
+  id: string;
+  account?: 'cross_margin';
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+}
+⋮----
+export interface DeleteSpotOrderReq {
+  order_id: string;
+  currency_pair: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+  xGateExptime?: number;
+}
+⋮----
+export interface GetSpotOrderReq {
+  order_id: string;
+  currency_pair: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+}
+⋮----
+export interface GetSpotTradingHistoryReq {
+  currency_pair?: string;
+  limit?: number;
+  page?: number;
+  order_id?: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  from?: number;
+  to?: number;
+}
+⋮----
+export interface UpdateSpotBatchOrdersReq {
+  order_id?: string;
+  currency_pair?: string;
+  amount?: string;
+  price?: string;
+  amend_text?: string;
+  stop_loss?: PatchSpotOrderTPSL;
+  stop_profit?: PatchSpotOrderTPSL;
+}
+⋮----
+export interface GetSpotInsuranceHistoryReq {
+  business: 'margin' | 'unified';
+  currency: string;
+  from: number;
+  to: number;
+  page?: number;
+  limit?: number;
+}
+⋮----
+export interface CancelAllSpotPriceTriggeredOrdersReq {
+  market?: string;
+  account?: 'normal' | 'margin' | 'cross_margin';
+}
+⋮----
+export interface GetSpotAutoOrdersReq {
+  status: 'open' | 'finished';
+  market?: string;
+  account?: 'normal' | 'margin' | 'cross_margin' | 'unified';
+  limit?: number;
+  offset?: number;
+}
+⋮----
+export interface SubmitSpotOrderReq {
+  xGateExptime?: number;
+  side: 'buy' | 'sell';
+  amount: string;
+  text?: string;
+  currency_pair: string;
+  type?: 'limit' | 'market';
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  price?: string;
+  time_in_force?: 'gtc' | 'ioc' | 'poc' | 'fok';
+  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+  rpi_taker_access?: boolean;
+  iceberg?: string;
+  auto_borrow?: boolean;
+  auto_repay?: boolean;
+  /** Redeem Simple Earn funds when placing an order */
+  use_earn?: boolean | null;
+  stp_act?: string;
+  action_mode?: string;
+  stop_loss?: PatchSpotOrderTPSL;
+  stop_profit?: PatchSpotOrderTPSL;
+  post_only?: boolean;
+  trade_quote?: string;
+}
+⋮----
+/** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
+⋮----
+/** Redeem Simple Earn funds when placing an order */
+⋮----
+export interface UpdateSpotOrderReq {
+  xGateExptime?: number;
+  order_id: string;
+  currency_pair: string;
+  account?: 'spot' | 'margin' | 'cross_margin' | 'unified';
+  amount?: string;
+  price?: string;
+  amend_text?: string;
+  action_mode?: 'ACK' | 'RESULT' | 'FULL';
+  stop_loss?: PatchSpotOrderTPSL;
+  stop_profit?: PatchSpotOrderTPSL;
+}
+⋮----
+/** GET /spot/pov_orders */
+export interface GetSpotPovOrdersReq {
+  status: 'open' | 'finished';
+  currency_pair?: string;
+  side?: 'buy' | 'sell';
+  page?: number;
+  limit?: number;
+}
+⋮----
+/** POST /spot/pov_orders */
+export interface CreateSpotPovOrderReq {
+  currency_pair: string;
+  side: 'buy' | 'sell';
+  amount: string;
+  participation_rate: 5 | 10 | 20 | 40;
+  ttl: '1h' | '6h' | '12h' | '1d' | '2d' | '3d' | '4d' | '5d' | '6d' | '7d';
+  limit_price?: string;
+  trigger_price?: string;
+  text?: string;
+}
+⋮----
+/** DELETE /spot/pov_orders */
+export interface CancelSpotPovOrdersReq {
+  currency_pair?: string;
 }
 
 ================
@@ -13608,6 +13732,444 @@ Common causes are a drifting system clock, the wrong API secret, credentials fro
 - Report SDK issues in the [`gateio-api` GitHub repository](https://github.com/sieblyio/gateio-api/issues).
 
 ================
+File: src/lib/BaseWSClient.ts
+================
+import EventEmitter from 'events';
+import WebSocket from 'isomorphic-ws';
+⋮----
+import {
+  WebsocketClientOptions,
+  WSClientConfigurableOptions,
+} from '../types/websockets/client.js';
+import { WsOperation } from '../types/websockets/requests.js';
+import { WS_LOGGER_CATEGORY } from '../WebsocketClient.js';
+import { DefaultLogger } from './logger.js';
+import { isMessageEvent, MessageEventLike } from './requestUtils.js';
+import { checkWebCryptoAPISupported } from './webCryptoAPI.js';
+import {
+  safeTerminateWs,
+  WsTopicRequest,
+  WsTopicRequestOrStringTopic,
+} from './websocket/websocket-util.js';
+import { WsStore } from './websocket/WsStore.js';
+import {
+  WSConnectedResult,
+  WsConnectionStateEnum,
+} from './websocket/WsStore.types.js';
+⋮----
+interface WSClientEventMap<WsKey extends string> {
+  /** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
+  open: (evt: {
+    wsKey: WsKey;
+    event: any;
+    wsUrl: string;
+    ws: WebSocket;
+  }) => void /** Reconnecting a dropped connection */;
+  reconnect: (evt: { wsKey: WsKey; event: any }) => void;
+  /** Successfully reconnected a connection that dropped */
+  reconnected: (evt: {
+    wsKey: WsKey;
+    event: any;
+    wsUrl: string;
+    ws: WebSocket;
+  }) => void;
+  /** Connection closed */
+  close: (evt: { wsKey: WsKey; event: any }) => void;
+  /** Received reply to websocket command (e.g. after subscribing to topics) */
+  response: (response: any & { wsKey: WsKey }) => void;
+  /** Received data for topic */
+  update: (response: any & { wsKey: WsKey }) => void;
+  /** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
+  exception: (response: any & { wsKey: WsKey }) => void;
+  error: (response: any & { wsKey: WsKey }) => void;
+  /** Confirmation that a connection successfully authenticated */
+  authenticated: (event: { wsKey: WsKey; event: any }) => void;
+}
+⋮----
+/** Connection opened. If this connection was previously opened and reconnected, expect the reconnected event instead */
+⋮----
+}) => void /** Reconnecting a dropped connection */;
+⋮----
+/** Successfully reconnected a connection that dropped */
+⋮----
+/** Connection closed */
+⋮----
+/** Received reply to websocket command (e.g. after subscribing to topics) */
+⋮----
+/** Received data for topic */
+⋮----
+/** Exception from ws client OR custom listeners (e.g. if you throw inside your event handler) */
+⋮----
+/** Confirmation that a connection successfully authenticated */
+⋮----
+export interface EmittableEvent<TEvent = any> {
+  eventType: 'response' | 'update' | 'exception' | 'authenticated';
+  event: TEvent;
+}
+⋮----
+// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
+export interface BaseWebsocketClient<TWSKey extends string> {
+  on<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    listener: WSClientEventMap<TWSKey>[U],
+  ): this;
+
+  emit<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
+  ): boolean;
+}
+⋮----
+on<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    listener: WSClientEventMap<TWSKey>[U],
+  ): this;
+⋮----
+emit<U extends keyof WSClientEventMap<TWSKey>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<TWSKey>[U]>
+  ): boolean;
+⋮----
+/**
+ * Users can conveniently pass topics as strings or objects (object has topic name + optional params).
+ *
+ * This method normalises topics into objects (object has topic name + optional params).
+ */
+function getNormalisedTopicRequests(
+  wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
+): WsTopicRequest<string>[]
+⋮----
+// passed as string, convert to object
+⋮----
+// already a normalised object, thanks to user
+⋮----
+/**
+ * Base WebSocket abstraction layer. Handles connections, tracking each connection as a unique "WS Key"
+ */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export abstract class BaseWebsocketClient<
+⋮----
+/**
+   * The WS connections supported by the client, each identified by a unique primary key
+   */
+⋮----
+/**
+   * State store to track a list of topics (topic requests) we are expected to be subscribed to if reconnected
+   */
+⋮----
+constructor(
+    options?: WSClientConfigurableOptions,
+    logger?: typeof DefaultLogger,
+  )
+⋮----
+// Some defaults:
+⋮----
+// Gate.io only has one connection (for both public & private). Auth works with every sub, not on connect, so this is turned off.
+⋮----
+// Gate.io requires auth to be added to every request, when subscribing to private topics. This is handled automatically.
+⋮----
+// Automatically re-auth WS API, if we were auth'd before and get reconnected
+⋮----
+// Check Web Crypto API support when credentials are provided and no custom sign function is used
+⋮----
+protected abstract isAuthOnConnectWsKey(wsKey: TWSKey): boolean;
+⋮----
+protected abstract sendPingEvent(wsKey: TWSKey, ws: WebSocket): void;
+⋮----
+protected abstract sendPongEvent(wsKey: TWSKey, ws: WebSocket): void;
+⋮----
+protected abstract isWsPing(data: any): boolean;
+⋮----
+protected abstract isWsPong(data: any): boolean;
+⋮----
+protected abstract getWsAuthRequestEvent(wsKey: TWSKey): Promise<object>;
+⋮----
+protected abstract isPrivateTopicRequest(
+    request: WsTopicRequest<string>,
+    wsKey: TWSKey,
+  ): boolean;
+⋮----
+protected abstract getPrivateWSKeys(): TWSKey[];
+⋮----
+protected abstract getWsUrl(wsKey: TWSKey): string;
+⋮----
+protected abstract getMaxTopicsPerSubscribeEvent(
+    wsKey: TWSKey,
+  ): number | null;
+⋮----
+/**
+   * Returns a list of string events that can be individually sent upstream to complete subscribing/unsubscribing/etc to these topics
+   */
+protected abstract getWsOperationEventsForTopics(
+    topics: WsTopicRequest<string>[],
+    wsKey: TWSKey,
+    operation: WsOperation,
+  ): Promise<string[]>;
+⋮----
+/**
+   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
+   */
+protected abstract resolveEmittableEvents(
+    wsKey: TWSKey,
+    event: MessageEventLike,
+  ): EmittableEvent[];
+⋮----
+/**
+   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
+   */
+protected abstract connectAll(): Promise<WSConnectedResult | undefined>[];
+⋮----
+protected isPrivateWsKey(wsKey: TWSKey): boolean
+⋮----
+/** Returns auto-incrementing request ID, used to track promise references for async requests */
+protected getNewRequestId(): string
+⋮----
+protected abstract sendWSAPIRequest(
+    wsKey: TWSKey,
+    channel: string,
+    params?: any,
+  ): Promise<unknown>;
+⋮----
+protected abstract sendWSAPIRequest(
+    wsKey: TWSKey,
+    channel: string,
+    params: any,
+  ): Promise<unknown>;
+⋮----
+public getTimeOffsetMs(): number
+⋮----
+// TODO: not implemented
+public setTimeOffsetMs(newOffset: number)
+⋮----
+/**
+   * Don't call directly! Use subscribe() instead!
+   *
+   * Subscribe to one or more topics on a WS connection (identified by WS Key).
+   *
+   * - Topics are automatically cached
+   * - Connections are automatically opened, if not yet connected
+   * - Authentication is automatically handled
+   * - Topics are automatically resubscribed to, if something happens to the connection, unless you call unsubsribeTopicsForWsKey(topics, key).
+   *
+   * @param wsRequests array of topics to subscribe to
+   * @param wsKey ws key referring to the ws connection these topics should be subscribed on
+   */
+protected subscribeTopicsForWsKey(
+    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
+    wsKey: TWSKey,
+  ): false | Promise<WSConnectedResult | undefined> | undefined
+⋮----
+// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
+⋮----
+// start connection process if it hasn't yet begun. Topics are automatically subscribed to on-connect
+⋮----
+// Subscribe should happen automatically once connected, nothing to do here after topics are added to wsStore.
+⋮----
+/**
+       * Are we in the process of connection? Nothing to send yet.
+       */
+⋮----
+// We're connected. Check if auth is needed and if already authenticated
+⋮----
+/**
+       * If not authenticated yet and auth is required, don't request topics yet.
+       *
+       * Auth should already automatically be in progress, so no action needed from here. Topics will automatically subscribe post-auth success.
+       */
+⋮----
+// Finally, request subscription to topics if the connection is healthy and ready
+⋮----
+protected unsubscribeTopicsForWsKey(
+    wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
+    wsKey: TWSKey,
+  )
+⋮----
+// Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
+⋮----
+// If not connected, don't need to do anything.
+// Removing the topic from the store is enough to stop it from being resubscribed to on reconnect.
+⋮----
+// We're connected. Check if auth is needed and if already authenticated
+⋮----
+/**
+       * If not authenticated yet and auth is required, don't need to do anything.
+       * We don't subscribe to topics until auth is complete anyway.
+       */
+⋮----
+// Finally, request subscription to topics if the connection is healthy and ready
+⋮----
+/**
+   * Splits topic requests into two groups, public & private topic requests
+   */
+private sortTopicRequestsIntoPublicPrivate(
+    wsTopicRequests: WsTopicRequest<string>[],
+    wsKey: TWSKey,
+  ): {
+    publicReqs: WsTopicRequest<string>[];
+    privateReqs: WsTopicRequest<string>[];
+  }
+⋮----
+/** Get the WsStore that tracks websockets & topics */
+public getWsStore(): WsStore<TWSKey, WsTopicRequest<string>>
+⋮----
+public close(wsKey: TWSKey, force?: boolean)
+⋮----
+public closeAll(force?: boolean)
+⋮----
+public isConnected(wsKey: TWSKey): boolean
+⋮----
+/**
+   * Request connection to a specific websocket, instead of waiting for automatic connection.
+   */
+protected async connect(
+    wsKey: TWSKey,
+  ): Promise<WSConnectedResult | undefined>
+⋮----
+private connectToWsUrl(url: string, wsKey: TWSKey): WebSocket
+⋮----
+private parseWsError(context: string, error: any, wsKey: TWSKey)
+⋮----
+/** Get a signature, build the auth request and send it */
+private async sendAuthRequest(wsKey: TWSKey): Promise<unknown>
+⋮----
+// console.log('ws auth req', request);
+⋮----
+private reconnectWithDelay(wsKey: TWSKey, connectionDelayMs: number)
+⋮----
+private ping(wsKey: TWSKey)
+⋮----
+private clearTimers(wsKey: TWSKey)
+⋮----
+// Send a ping at intervals
+private clearPingTimer(wsKey: TWSKey)
+⋮----
+// Expect a pong within a time limit
+private clearPongTimer(wsKey: TWSKey)
+⋮----
+// this.logger.trace(`Cleared pong timeout for "${wsKey}"`);
+⋮----
+// this.logger.trace(`No active pong timer for "${wsKey}"`);
+⋮----
+/**
+   * Simply builds and sends subscribe events for a list of topics for a ws key
+   *
+   * @private Use the `subscribe(topics)` or `subscribeTopicsForWsKey(topics, wsKey)` method to subscribe to topics. Send WS message to subscribe to topics.
+   */
+private async requestSubscribeTopics(
+    wsKey: TWSKey,
+    topics: WsTopicRequest<string>[],
+  )
+⋮----
+// Automatically splits requests into smaller batches, if needed
+⋮----
+`Subscribing to ${topics.length} "${wsKey}" topics in ${subscribeWsMessages.length} batches.`, // Events: "${JSON.stringify(topics)}"
+⋮----
+// console.log(`batches: `, JSON.stringify(subscribeWsMessages, null, 2));
+⋮----
+// this.logger.trace(`Sending batch via message: "${wsMessage}"`);
+⋮----
+/**
+   * Simply builds and sends unsubscribe events for a list of topics for a ws key
+   *
+   * @private Use the `unsubscribe(topics)` method to unsubscribe from topics. Send WS message to unsubscribe from topics.
+   */
+private async requestUnsubscribeTopics(
+    wsKey: TWSKey,
+    wsTopicRequests: WsTopicRequest<string>[],
+  )
+⋮----
+/**
+   * Try sending a string event on a WS connection (identified by the WS Key)
+   */
+public tryWsSend(
+    wsKey: TWSKey,
+    wsMessage: string,
+    throwExceptions?: boolean,
+  )
+⋮----
+private async onWsOpen(
+    event: any,
+    wsKey: TWSKey,
+    url: string,
+    ws: WebSocket,
+  )
+⋮----
+// Resolve & cleanup deferred "connection attempt in progress" promise
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
+// Remove before resolving, in case there's more requests queued
+⋮----
+// Some websockets require an auth packet to be sent after opening the connection
+⋮----
+// Reconnect to topics known before it connected
+⋮----
+// Request sub to public topics, if any
+⋮----
+// Request sub to private topics, if auth on connect isn't needed
+⋮----
+// If enabled, automatically reauth WS API if reconnected
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
+/**
+   * Handle subscription to private topics _after_ authentication successfully completes asynchronously.
+   *
+   * Only used for exchanges that require auth before sending private topic subscription requests
+   */
+private onWsAuthenticated(
+    wsKey: TWSKey,
+    event: { isWSAPI?: boolean; WSAPIAuthChannel?: string },
+  )
+⋮----
+// Resolve & cleanup deferred "auth attempt in progress" promise
+⋮----
+// Remove before continuing, in case there's more requests queued
+⋮----
+private onWsMessage(event: unknown, wsKey: TWSKey, ws: WebSocket)
+⋮----
+// any message can clear the pong timer - wouldn't get a message if the ws wasn't working
+⋮----
+// console.log(`raw event: `, { data, dataType, emittableEvents });
+⋮----
+private onWsClose(event: unknown, wsKey: TWSKey)
+⋮----
+// unintentional close, attempt recovery
+⋮----
+// clean up any pending promises for this connection
+⋮----
+// intentional close - clean up
+// clean up any pending promises for this connection
+⋮----
+// clean up any pending promises for this connection
+⋮----
+// This was an intentional close, delete all state for this connection, as if it never existed:
+⋮----
+private getWs(wsKey: TWSKey)
+⋮----
+private setWsState(wsKey: TWSKey, state: WsConnectionStateEnum)
+⋮----
+/**
+   * Promise-driven method to assert that a ws has successfully connected (will await until connection is open)
+   */
+protected async assertIsConnected(wsKey: TWSKey): Promise<unknown>
+⋮----
+// Already in progress? Await shared promise and retry
+⋮----
+// Start connection, it should automatically store/return a promise.
+⋮----
+/**
+   * Promise-driven method to assert that a ws has been successfully authenticated (will await until auth is confirmed)
+   */
+public async assertIsAuthenticated(wsKey: TWSKey): Promise<unknown>
+⋮----
+// Already in progress? Await shared promise and retry
+⋮----
+// this.logger.trace('assertIsAuthenticated(): ok');
+⋮----
+// Start authentication, it should automatically store/return a promise.
+
+================
 File: src/types/response/spot.ts
 ================
 /**==========================================================================================================================
@@ -14374,279 +14936,6 @@ export interface StockFeeRateItem {
 }
 
 ================
-File: src/lib/BaseRestClient.ts
-================
-import axios, {
-  AxiosError,
-  AxiosRequestConfig,
-  AxiosResponse,
-  Method,
-} from 'axios';
-// NOTE: https.Agent is Node.js-only and not available in browser environments
-// Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
-import https from 'https';
-⋮----
-import { neverGuard } from './misc-util.js';
-import {
-  assertCustomFetchFnParamsSupported,
-  CHANNEL_ID,
-  CustomFetchFnResult,
-  getRestBaseUrl,
-  RestClientOptions,
-  sendCustomFetchFn,
-  serializeParams,
-} from './requestUtils.js';
-import {
-  checkWebCryptoAPISupported,
-  hashMessage,
-  SignAlgorithm,
-  SignEncodeMethod,
-  signMessage,
-} from './webCryptoAPI.js';
-⋮----
-/**
- * Used to switch how authentication/requests work under the hood
- */
-⋮----
-export type RestClientType =
-  (typeof REST_CLIENT_TYPE_ENUM)[keyof typeof REST_CLIENT_TYPE_ENUM];
-⋮----
-interface SignedRequest<T extends object | undefined = {}> {
-  originalParams: T;
-  paramsWithSign?: T & { sign: string };
-  serializedParams: string;
-  sign: string;
-  queryParamsWithSign: string;
-  timestamp: number;
-}
-⋮----
-interface UnsignedRequest<T extends object | undefined = {}> {
-  originalParams: T;
-  paramsWithSign: T;
-}
-⋮----
-type SignMethod = 'gateV4';
-⋮----
-/**
- * Some requests require some params to be in the query string and some in the body. Some even support passing params via headers.
- * This type anticipates these are possible in any combination.
- *
- * The request builder will automatically handle where parameters should go.
- */
-type ParamsInQueryBodyOrHeader = {
-  query?: object;
-  body?: object;
-  headers?: object;
-  /** multipart/form-data body; mutually exclusive with `body` */
-  multipart?: FormData;
-};
-⋮----
-/** multipart/form-data body; mutually exclusive with `body` */
-⋮----
-/**
- * Enables:
- * - Detailed request/response logging
- * - Full request dump in any exceptions thrown from API responses
- */
-⋮----
-// request: {
-//   url: response.config.url,
-//   method: response.config.method,
-//   data: response.config.data,
-//   headers: response.config.headers,
-// },
-⋮----
-/**
- * Impure, mutates params to remove any values that have a key but are undefined.
- */
-function deleteUndefinedValues(params?: any): void
-⋮----
-export abstract class BaseRestClient
-⋮----
-/** Defines the client type (affecting how requests & signatures behave) */
-abstract getClientType(): RestClientType;
-⋮----
-/**
-   * Create an instance of the REST client. Pass API credentials in the object in the first parameter.
-   * @param {RestClientOptions} [restClientOptions={}] options to configure REST API connectivity
-   * @param {AxiosRequestConfig} [networkOptions={}] HTTP networking options for axios
-   */
-constructor(
-    restClientOptions: RestClientOptions = {},
-    networkOptions: AxiosRequestConfig = {},
-  )
-⋮----
-/** Throw errors if any request params are empty */
-⋮----
-/** in ms == 5 minutes by default */
-⋮----
-/** inject custom rquest options based on axios specs - see axios docs for more guidance on AxiosRequestConfig: https://github.com/axios/axios#request-config */
-⋮----
-// If enabled, configure a https agent with keepAlive enabled
-// NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
-// as the 'https' module is excluded via webpack fallback configuration.
-// Browser connection pooling is handled automatically by the browser itself.
-⋮----
-// Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
-⋮----
-// For more advanced configuration, raise an issue on GitHub or use the "networkOptions"
-// parameter to define a custom httpsAgent with the desired properties
-⋮----
-// Check Web Crypto API support when credentials are provided and no custom sign function is used
-⋮----
-// Throw if one of the 3 values is missing, but at least one of them is set
-⋮----
-/**
-   * Timestamp used to sign the request. Override this method to implement your own timestamp/sync mechanism
-   */
-getSignTimestampMs(): number
-⋮----
-protected get(endpoint: string, params?: object)
-⋮----
-// GET only supports params in the query string
-⋮----
-protected post(endpoint: string, params?: ParamsInQueryBodyOrHeader)
-⋮----
-protected getPrivate(
-    endpoint: string,
-    params?: object,
-    successCode?: number,
-  )
-⋮----
-// GET only supports params in the query string
-⋮----
-protected postPrivate(endpoint: string, params?: ParamsInQueryBodyOrHeader)
-⋮----
-/** POST private endpoint with multipart/form-data (empty body hash for signing) */
-protected postPrivateMultipart(
-    endpoint: string,
-    formData: FormData,
-    query?: object,
-  )
-⋮----
-protected deletePrivate(
-    endpoint: string,
-    params?: ParamsInQueryBodyOrHeader,
-  )
-⋮----
-protected putPrivate(endpoint: string, params?: ParamsInQueryBodyOrHeader)
-⋮----
-// protected patchPrivate(endpoint: string, params?: any) {
-protected patchPrivate(endpoint: string, params?: ParamsInQueryBodyOrHeader)
-⋮----
-/**
-   * @private Make a HTTP request to a specific endpoint. Private endpoint API calls are automatically signed.
-   */
-private async _call(
-    method: Method,
-    endpoint: string,
-    params?: ParamsInQueryBodyOrHeader,
-    isPublicApi?: boolean,
-    successCode = 1000,
-  ): Promise<any>
-⋮----
-// Sanity check to make sure it's only ever prefixed by one forward slash
-⋮----
-// Build a request and handle signature process
-⋮----
-// Await fetch outside the parsing catch so caller-supplied errors retain identity.
-⋮----
-// See: https://www.gate.io/docs/developers/apiv4/en/#return-format
-⋮----
-// Throw API rejections by parsing the response code from the body
-⋮----
-/**
-   * @private generic handler to parse request exceptions
-   */
-parseException(e: any, request: AxiosRequestConfig<any>): unknown
-⋮----
-// Something happened in setting up the request that triggered an Error
-⋮----
-// Preserve non-axios values without changing their shape or identity.
-⋮----
-// request made but no response received.
-// Throw a fresh AxiosError so axios.isAxiosError() still holds, without
-// the original config, request or cause (signed headers, keys, URLs).
-⋮----
-// The request was made and the server responded with a status code
-// that falls out of the range of 2xx
-⋮----
-// console.error('err: ', response?.data);
-⋮----
-// Prevent credentials from leaking into error messages
-⋮----
-private getDiagnosticRequestOptions()
-⋮----
-// Exclude credentials, custom signers, URLs, headers, and unknown options.
-⋮----
-/**
-   * @private sign request and set timestamp
-   */
-private async signRequest<
-    T extends ParamsInQueryBodyOrHeader | undefined = {},
-  >(
-    data: T,
-    endpoint: string,
-    method: Method,
-    signMethod: SignMethod,
-  ): Promise<SignedRequest<T>>
-⋮----
-const timestamp = +(this.getSignTimestampMs() / 1000).toFixed(0); // in seconds
-⋮----
-// console.log('sign params: ', {
-//   requestBodyToHash,
-//   paramsStr: toSign,
-//   url: this.baseUrl,
-//   urlPath: this.baseUrlPath,
-// });
-⋮----
-private async signMessage(
-    paramsStr: string,
-    secret: string,
-    method: 'hex' | 'base64',
-    algorithm: SignAlgorithm,
-  ): Promise<string>
-⋮----
-private async prepareSignParams<
-    TParams extends ParamsInQueryBodyOrHeader | undefined,
-  >(
-    method: Method,
-    endpoint: string,
-    signMethod: SignMethod,
-    params?: TParams,
-    isPublicApi?: true,
-  ): Promise<UnsignedRequest<TParams>>;
-⋮----
-private async prepareSignParams<
-    TParams extends ParamsInQueryBodyOrHeader | undefined,
-  >(
-    method: Method,
-    endpoint: string,
-    signMethod: SignMethod,
-    params?: TParams,
-    isPublicApi?: false | undefined,
-  ): Promise<SignedRequest<TParams>>;
-⋮----
-private async prepareSignParams<
-    TParams extends ParamsInQueryBodyOrHeader | undefined,
-  >(
-    method: Method,
-    endpoint: string,
-    signMethod: SignMethod,
-    params?: TParams,
-    isPublicApi?: boolean,
-  )
-⋮----
-/** Returns an axios request object. Handles signing process automatically if this is a private API call */
-private async buildRequest(
-    method: Method,
-    endpoint: string,
-    url: string,
-    params?: ParamsInQueryBodyOrHeader,
-    isPublicApi?: boolean,
-  ): Promise<AxiosRequestConfig>
-
-================
 File: src/lib/requestUtils.ts
 ================
 import WebSocket from 'isomorphic-ws';
@@ -14861,532 +15150,6 @@ export interface MessageEventLike {
 }
 ⋮----
 export function isMessageEvent(msg: unknown): msg is MessageEventLike
-
-================
-File: src/types/request/futures.ts
-================
-/**==========================================================================================================================
- * FUTURES
- * ==========================================================================================================================
- */
-⋮----
-export type FuturesSettle = 'btc' | 'usdt' | 'usd' | 'usd1';
-⋮----
-export interface GetFuturesOrderBookReq {
-  settle: FuturesSettle;
-  contract: string;
-  interval?: string;
-  limit?: number;
-  with_id?: boolean;
-}
-⋮----
-export interface GetFuturesTradesReq {
-  settle: FuturesSettle;
-  contract: string;
-  limit?: number;
-  offset?: number;
-  last_id?: string;
-  from?: number;
-  to?: number;
-}
-⋮----
-export interface GetFuturesCandlesReq {
-  settle: FuturesSettle;
-  contract: string;
-  from?: number;
-  to?: number;
-  limit?: number;
-  interval?: string;
-}
-⋮----
-export interface GetFuturesStatsReq {
-  settle: FuturesSettle;
-  contract: string;
-  from?: number;
-  interval?: string;
-  limit?: number;
-}
-⋮----
-export interface GetFundingRatesReq {
-  settle: FuturesSettle;
-  contract: string;
-  limit?: number;
-  from?: number;
-  to?: number;
-}
-⋮----
-export interface BatchFundingRatesReq {
-  settle: 'btc' | 'usdt' | 'usd1';
-  contracts: string[];
-}
-⋮----
-export interface GetLiquidationHistoryReq {
-  settle: FuturesSettle;
-  contract?: string;
-  from?: number;
-  to?: number;
-  limit?: number;
-}
-⋮----
-export interface GetRiskLimitTiersReq {
-  settle: FuturesSettle;
-  contract: string;
-  limit?: number;
-  offset?: number;
-}
-⋮----
-export interface GetRiskLimitTableReq {
-  settle: FuturesSettle;
-  table_id: string;
-}
-⋮----
-/** Change types for `GET /futures/{settle}/account_book`. */
-export type FuturesAccountBookType =
-  | 'dnw'
-  | 'pnl'
-  | 'fee'
-  | 'refr'
-  | 'fund'
-  | 'point_dnw'
-  | 'point_fee'
-  | 'point_refr'
-  | 'bonus_offset'
-  | 'dividend'; // v4.106.147: dividend payout
-⋮----
-| 'dividend'; // v4.106.147: dividend payout
-⋮----
-export interface GetFuturesAccountBookReq {
-  settle: FuturesSettle;
-  contract?: string;
-  limit?: number;
-  offset?: number;
-  from?: number;
-  to?: number;
-  type?: FuturesAccountBookType;
-}
-⋮----
-export interface GetFuturesADLRiskStatesReq {
-  settle: 'btc' | 'usdt' | 'usd1';
-}
-⋮----
-export interface GetFuturesPositionsReq {
-  settle: FuturesSettle;
-  holding?: boolean;
-  limit?: number; // deprecated, use positions_limit instead
-  positions_limit?: number; // v4.106.104: Replaces limit; omit to return full list, explicit values capped at 1-100
-  offset?: number;
-  position_side?: string; // v4.105.3: Add position_side parameter for hedge mode support
-  hedge_mode?: boolean; // v4.104.3: Add hedge_mode parameter
-}
-⋮----
-limit?: number; // deprecated, use positions_limit instead
-positions_limit?: number; // v4.106.104: Replaces limit; omit to return full list, explicit values capped at 1-100
-⋮----
-position_side?: string; // v4.105.3: Add position_side parameter for hedge mode support
-hedge_mode?: boolean; // v4.104.3: Add hedge_mode parameter
-⋮----
-export interface UpdateDualModePositionMarginReq {
-  settle: FuturesSettle;
-  contract: string;
-  change: string;
-  dual_side: 'dual_long' | 'dual_short';
-}
-⋮----
-export interface UpdateDualModePositionLeverageReq {
-  settle: FuturesSettle;
-  contract: string;
-  leverage: string;
-  cross_leverage_limit?: string;
-}
-⋮----
-export interface SubmitFuturesOrderReq {
-  xGateExptime?: number;
-  settle: FuturesSettle;
-  contract: string;
-  size: number;
-  iceberg?: number;
-  price?: string;
-  close?: boolean;
-  reduce_only?: boolean;
-  tif?: string;
-  /** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
-  rpi_taker_access?: boolean;
-  text?: string;
-  auto_size?: string;
-  stp_act?: string;
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-  tpsl_tp_trigger_price?: string;
-  tpsl_sl_trigger_price?: string;
-  /** BBO price type for the take-profit leg */
-  tpsl_tp_bbo_type?: string;
-  /** BBO price type for the stop-loss leg */
-  tpsl_sl_bbo_type?: string;
-  pos_margin_mode?: 'isolated' | 'cross';
-}
-⋮----
-/** Request RPI taker eligibility through Speed Bump. IOC/FOK single orders only; defaults to false. */
-⋮----
-/** BBO price type for the take-profit leg */
-⋮----
-/** BBO price type for the stop-loss leg */
-⋮----
-export interface SubmitFuturesBBOOrderReq {
-  xGateExptime?: number;
-  settle: FuturesSettle;
-  contract: string;
-  size: number;
-  /** buy selects the ask side; sell selects the bid side */
-  direction: 'buy' | 'sell';
-  /** Order book level, maximum 20 */
-  level: number;
-  iceberg?: number;
-  close?: boolean;
-  reduce_only?: boolean;
-  tif?: 'gtc' | 'ioc' | 'poc' | 'fok';
-  text?: string;
-  auto_size?: 'close_long' | 'close_short';
-  stp_act?: 'co' | 'cn' | 'cb' | '-';
-  pid?: number;
-  /** Request RPI taker eligibility through Speed Bump. IOC/FOK only; defaults to false. */
-  rpi_taker_access?: boolean;
-}
-⋮----
-/** buy selects the ask side; sell selects the bid side */
-⋮----
-/** Order book level, maximum 20 */
-⋮----
-/** Request RPI taker eligibility through Speed Bump. IOC/FOK only; defaults to false. */
-⋮----
-export interface SubmitFuturesBatchOrdersReq {
-  xGateExptime?: number;
-  settle: FuturesSettle;
-  orders: Omit<SubmitFuturesOrderReq, 'rpi_taker_access'>[];
-}
-⋮----
-export interface GetFuturesOrdersReq {
-  settle: FuturesSettle;
-  contract?: string;
-  status: string;
-  limit?: number;
-  offset?: number;
-  last_id?: string;
-}
-⋮----
-export interface DeleteAllFuturesOrdersReq {
-  xGateExptime?: number;
-  settle: FuturesSettle;
-  contract: string;
-  side?: string;
-  action_mode?: 'ACK' | 'RESULT' | 'FULL';
-}
-⋮----
-export interface GetFuturesOrdersByTimeRangeReq {
-  settle: FuturesSettle;
-  contract?: string;
-  from?: number;
-  to?: number;
-  limit?: number;
-  offset?: number;
-}
-⋮----
-export interface UpdateFuturesOrderReq {
-  xGateExptime?: number;
-  settle: FuturesSettle;
-  order_id: string;
-  size?: number;
-  price?: string;
-  amend_text?: string;
-}
-⋮----
-export interface GetFuturesTradingHistoryReq {
-  settle: FuturesSettle;
-  contract?: string;
-  order?: number;
-  limit?: number;
-  offset?: number;
-  last_id?: string;
-}
-⋮----
-export interface GetFuturesTradingHistoryByTimeRangeReq {
-  settle: FuturesSettle;
-  contract?: string;
-  from?: number;
-  to?: number;
-  limit?: number;
-  offset?: number;
-  role?: 'maker' | 'taker';
-}
-⋮----
-export interface GetFuturesPositionHistoryReq {
-  settle: FuturesSettle;
-  contract?: string;
-  limit?: number;
-  offset?: number;
-  from?: number;
-  to?: number;
-  side?: 'long' | 'short';
-  pnl?: string;
-}
-⋮----
-export interface GetFuturesLiquidationHistoryReq {
-  settle: FuturesSettle;
-  contract?: string;
-  limit?: number;
-  at?: number;
-}
-⋮----
-export interface SubmitFuturesTriggeredOrderReq {
-  initial: {
-    contract: string;
-    size?: number;
-    /** Decimal contract size; if both `size` and `amount` are set, `amount` takes precedence */
-    amount?: string;
-    price: string; // Required: Order price. Set to 0 to use market price
-    close?: boolean;
-    tif?: 'gtc' | 'ioc';
-    text?: string;
-    reduce_only?: boolean;
-    auto_size?: string;
-  };
-  trigger: {
-    /** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
-    strategy_type?: 0 | 1;
-    /** Reference price: 0: last trade, 1: mark, 2: index. */
-    price_type?: 0 | 1 | 2;
-    /** Threshold used by the trigger condition. */
-    price: string;
-    /**
-     * 1: reference price >= trigger price; 2: reference price <= trigger price.
-     * At creation, the trigger price must be above the last price for 1, or below it for 2.
-     */
-    rule: 1 | 2;
-    /** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
-    expiration?: number;
-  };
-  order_type?:
-    | 'close-long-order'
-    | 'close-short-order'
-    | 'close-long-position'
-    | 'close-short-position'
-    | 'plan-close-long-position'
-    | 'plan-close-short-position';
-  settle: FuturesSettle;
-}
-⋮----
-/** Decimal contract size; if both `size` and `amount` are set, `amount` takes precedence */
-⋮----
-price: string; // Required: Order price. Set to 0 to use market price
-⋮----
-/** 0: price trigger (currently supported); 1: price-gap trigger (not currently supported). */
-⋮----
-/** Reference price: 0: last trade, 1: mark, 2: index. */
-⋮----
-/** Threshold used by the trigger condition. */
-⋮----
-/**
-     * 1: reference price >= trigger price; 2: reference price <= trigger price.
-     * At creation, the trigger price must be above the last price for 1, or below it for 2.
-     */
-⋮----
-/** Trigger timeout in seconds; the order is cancelled if it expires before triggering. */
-⋮----
-export interface CancelAllFuturesPriceTriggeredOrdersReq {
-  settle: FuturesSettle;
-  contract: string;
-}
-⋮----
-export interface GetFuturesAutoOrdersReq {
-  settle: FuturesSettle;
-  status: 'open' | 'finished';
-  contract?: string;
-  limit?: number;
-  offset?: number;
-}
-⋮----
-/**
- * Modify contract order parameters
- */
-export interface BatchAmendOrderReq {
-  order_id?: number; // Order id, order_id and text must contain at least one
-  text?: string; // User-defined order text, at least one of order_id and text must be passed
-  size?: number; // The new order size, including the executed order size
-  price?: string; // New order price
-  amend_text?: string; // Custom info during amending order
-}
-⋮----
-order_id?: number; // Order id, order_id and text must contain at least one
-text?: string; // User-defined order text, at least one of order_id and text must be passed
-size?: number; // The new order size, including the executed order size
-price?: string; // New order price
-amend_text?: string; // Custom info during amending order
-⋮----
-// v4.105.8: New GET /futures/{settle}/position_close_history endpoint request
-export interface GetFuturesPositionCloseHistoryReq {
-  settle: FuturesSettle;
-  contract?: string;
-  limit?: number;
-  offset?: number;
-  from?: number;
-  to?: number;
-}
-⋮----
-// v4.104.6: New GET /futures/{settle}/insurance endpoint request
-export interface GetFuturesInsuranceReq {
-  settle: FuturesSettle;
-  limit?: number;
-}
-⋮----
-export interface UpdateFuturesPriceTriggeredOrderReq {
-  settle: FuturesSettle;
-  order_id: number | string;
-  contract?: string;
-  size?: number;
-  /** Same semantics as `size` (decimal contract size) */
-  amount?: string;
-  price?: string;
-  /** When fully closing in single-position mode, set true */
-  close?: boolean;
-  trigger_price?: string;
-  /** Reference price: 0: last trade, 1: mark, 2: index. */
-  price_type?: 0 | 1 | 2;
-  auto_size?: string; // Not required in single position mode
-}
-⋮----
-/** Same semantics as `size` (decimal contract size) */
-⋮----
-/** When fully closing in single-position mode, set true */
-⋮----
-/** Reference price: 0: last trade, 1: mark, 2: index. */
-⋮----
-auto_size?: string; // Not required in single position mode
-⋮----
-/** GET /futures/{settle}/get_leverage/{contract} — v4.106.43: pos_margin_mode and dual_side required */
-export interface GetFuturesContractLeverageReq {
-  settle: FuturesSettle;
-  contract: string;
-  pos_margin_mode: 'isolated' | 'cross';
-  dual_side: 'dual_long' | 'dual_short';
-}
-⋮----
-/** Trail order (autoorder/v1/trail) request types */
-export interface CreateTrailOrderReq {
-  settle: 'btc' | 'usdt';
-  contract: string;
-  amount: string;
-  activation_price?: string;
-  is_gte?: boolean;
-  /** Activation price type, required: 1 latest, 2 index, 3 mark */
-  price_type: 1 | 2 | 3;
-  price_offset?: string;
-  reduce_only?: boolean;
-  position_related?: boolean;
-  text?: string;
-  pos_margin_mode?: string;
-  position_mode?: string;
-}
-⋮----
-/** Activation price type, required: 1 latest, 2 index, 3 mark */
-⋮----
-export interface TerminateTrailOrderReq {
-  settle: 'btc' | 'usdt';
-  id?: number;
-  text?: string;
-}
-⋮----
-export interface BatchTerminateTrailOrdersReq {
-  settle: 'btc' | 'usdt';
-  contract?: string;
-  related_position?: 1 | 2;
-}
-⋮----
-export interface GetTrailOrderListReq {
-  settle: 'btc' | 'usdt';
-  contract?: string;
-  is_finished?: boolean;
-  start_at?: number;
-  end_at?: number;
-  page_num?: number;
-  page_size?: number;
-  sort_by?: 1 | 2;
-  hide_cancel?: boolean;
-  related_position?: 1 | 2;
-  sort_by_trigger?: boolean;
-  reduce_only?: 1 | 2;
-  side?: 1 | 2;
-}
-⋮----
-export interface GetTrailOrderDetailReq {
-  settle: 'btc' | 'usdt';
-  id: number;
-}
-⋮----
-export interface UpdateTrailOrderReq {
-  settle: 'btc' | 'usdt';
-  id: number;
-  amount?: string;
-  activation_price?: string;
-  is_gte_str?: string;
-  price_type?: 0 | 1 | 2 | 3;
-  price_offset?: string;
-}
-⋮----
-export interface GetTrailOrderChangeLogReq {
-  settle: 'btc' | 'usdt';
-  id: number;
-  page_num?: number;
-  page_size?: number;
-}
-⋮----
-/** Chase limit order (autoorder/v1/chase) request types */
-export interface CreateChaseOrderReq {
-  settle: FuturesSettle;
-  contract: string;
-  amount: string;
-  price_limit: string;
-  offset_limit?: string;
-  reduce_only?: boolean;
-  text?: string;
-  is_dual_mode?: boolean;
-  price_type?: number;
-  price_gap_type?: number;
-  price_gap_value?: string;
-  pos_margin_mode?: 'isolated' | 'cross' | string;
-  position_mode?: string;
-}
-⋮----
-export interface StopChaseOrderReq {
-  settle: FuturesSettle;
-  id?: string;
-  text?: string;
-}
-⋮----
-export interface StopAllChaseOrdersReq {
-  settle: FuturesSettle;
-  contract?: string;
-  pos_margin_mode?: 'isolated' | 'cross' | string;
-}
-⋮----
-export interface GetChaseOrdersReq {
-  settle: FuturesSettle;
-  contract?: string;
-  is_finished?: boolean;
-  start_at?: number;
-  end_at?: number;
-  page_num?: number;
-  page_size?: number;
-  /** 1 ORDER_SORT_CREATED_AT, 2 ORDER_SORT_FINISHED_AT */
-  sort_by: 1 | 2;
-  hide_cancel?: boolean;
-  reduce_only?: 0 | 1 | 2;
-  side?: 0 | 1 | 2;
-}
-⋮----
-/** 1 ORDER_SORT_CREATED_AT, 2 ORDER_SORT_FINISHED_AT */
-⋮----
-export interface GetChaseOrderDetailReq {
-  settle: FuturesSettle;
-  id: string;
-}
 
 ================
 File: src/types/response/futures.ts
@@ -16279,6 +16042,291 @@ export interface GetChaseOrdersResp {
 export interface GetChaseOrderDetailResp {
   order?: ChaseOrder;
 }
+
+================
+File: src/lib/BaseRestClient.ts
+================
+import axios, {
+  AxiosError,
+  AxiosRequestConfig,
+  AxiosResponse,
+  Method,
+} from 'axios';
+// NOTE: https.Agent is Node.js-only and not available in browser environments
+// Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
+import https from 'https';
+⋮----
+import { neverGuard } from './misc-util.js';
+import {
+  assertCustomFetchFnParamsSupported,
+  CHANNEL_ID,
+  CustomFetchFnResult,
+  getRestBaseUrl,
+  RestClientOptions,
+  sendCustomFetchFn,
+  serializeParams,
+} from './requestUtils.js';
+import {
+  checkWebCryptoAPISupported,
+  hashMessage,
+  SignAlgorithm,
+  SignEncodeMethod,
+  signMessage,
+} from './webCryptoAPI.js';
+⋮----
+/**
+ * Used to switch how authentication/requests work under the hood
+ */
+⋮----
+export type RestClientType =
+  (typeof REST_CLIENT_TYPE_ENUM)[keyof typeof REST_CLIENT_TYPE_ENUM];
+⋮----
+interface SignedRequest<T extends object | undefined = {}> {
+  originalParams: T;
+  paramsWithSign?: T & { sign: string };
+  serializedParams: string;
+  sign: string;
+  queryParamsWithSign: string;
+  timestamp: number;
+}
+⋮----
+interface UnsignedRequest<T extends object | undefined = {}> {
+  originalParams: T;
+  paramsWithSign: T;
+}
+⋮----
+type SignMethod = 'gateV4';
+⋮----
+/**
+ * Some requests require some params to be in the query string and some in the body. Some even support passing params via headers.
+ * This type anticipates these are possible in any combination.
+ *
+ * The request builder will automatically handle where parameters should go.
+ */
+type ParamsInQueryBodyOrHeader = {
+  query?: object;
+  body?: object;
+  headers?: object;
+  /** multipart/form-data body; mutually exclusive with `body` */
+  multipart?: FormData;
+};
+⋮----
+/** multipart/form-data body; mutually exclusive with `body` */
+⋮----
+/**
+ * Enables:
+ * - Detailed request/response logging
+ * - Full request dump in any exceptions thrown from API responses
+ */
+⋮----
+// request: {
+//   url: response.config.url,
+//   method: response.config.method,
+//   data: response.config.data,
+//   headers: response.config.headers,
+// },
+⋮----
+/**
+ * Impure, mutates params to remove any values that have a key but are undefined.
+ */
+function deleteUndefinedValues(params?: any): void
+⋮----
+export abstract class BaseRestClient
+⋮----
+/** Defines the client type (affecting how requests & signatures behave) */
+abstract getClientType(): RestClientType;
+⋮----
+/**
+   * Create an instance of the REST client. Pass API credentials in the object in the first parameter.
+   * @param {RestClientOptions} [restClientOptions={}] options to configure REST API connectivity
+   * @param {AxiosRequestConfig} [networkOptions={}] HTTP networking options for axios
+   */
+constructor(
+    restClientOptions: RestClientOptions = {},
+    networkOptions: AxiosRequestConfig = {},
+  )
+⋮----
+/** Throw errors if any request params are empty */
+⋮----
+/** in ms == 5 minutes by default */
+⋮----
+/** inject custom rquest options based on axios specs - see axios docs for more guidance on AxiosRequestConfig: https://github.com/axios/axios#request-config */
+⋮----
+// If enabled, configure a https agent with keepAlive enabled
+// NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
+// as the 'https' module is excluded via webpack fallback configuration.
+// Browser connection pooling is handled automatically by the browser itself.
+⋮----
+// Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
+⋮----
+// For more advanced configuration, raise an issue on GitHub or use the "networkOptions"
+// parameter to define a custom httpsAgent with the desired properties
+⋮----
+// Check Web Crypto API support when credentials are provided and no custom sign function is used
+⋮----
+// Throw if one of the 3 values is missing, but at least one of them is set
+⋮----
+/**
+   * Timestamp used to sign the request. Override this method to implement your own timestamp/sync mechanism
+   */
+getSignTimestampMs(): number
+⋮----
+protected get(endpoint: string, params?: object): Promise<any>
+⋮----
+// GET only supports params in the query string
+⋮----
+protected post(
+    endpoint: string,
+    params?: ParamsInQueryBodyOrHeader,
+  ): Promise<any>
+⋮----
+protected getPrivate(
+    endpoint: string,
+    params?: object,
+    successCode?: number,
+  ): Promise<any>
+⋮----
+// GET only supports params in the query string
+⋮----
+protected postPrivate(
+    endpoint: string,
+    params?: ParamsInQueryBodyOrHeader,
+  ): Promise<any>
+⋮----
+/** POST private endpoint with multipart/form-data (empty body hash for signing) */
+protected postPrivateMultipart(
+    endpoint: string,
+    formData: FormData,
+    query?: object,
+  ): Promise<any>
+⋮----
+protected deletePrivate(
+    endpoint: string,
+    params?: ParamsInQueryBodyOrHeader,
+  ): Promise<any>
+⋮----
+protected putPrivate(
+    endpoint: string,
+    params?: ParamsInQueryBodyOrHeader,
+  ): Promise<any>
+⋮----
+// protected patchPrivate(endpoint: string, params?: any) {
+protected patchPrivate(
+    endpoint: string,
+    params?: ParamsInQueryBodyOrHeader,
+  ): Promise<any>
+⋮----
+/**
+   * @private Make a HTTP request to a specific endpoint. Private endpoint API calls are automatically signed.
+   */
+private async _call(
+    method: Method,
+    endpoint: string,
+    params?: ParamsInQueryBodyOrHeader,
+    isPublicApi?: boolean,
+    successCode = 1000,
+  ): Promise<any>
+⋮----
+// Sanity check to make sure it's only ever prefixed by one forward slash
+⋮----
+// Build a request and handle signature process
+⋮----
+// Await fetch outside the parsing catch so caller-supplied errors retain identity.
+⋮----
+// See: https://www.gate.io/docs/developers/apiv4/en/#return-format
+⋮----
+// Throw API rejections by parsing the response code from the body
+⋮----
+/**
+   * @private generic handler to parse request exceptions
+   */
+parseException(e: any, request: AxiosRequestConfig<any>): unknown
+⋮----
+// Something happened in setting up the request that triggered an Error
+⋮----
+// Preserve non-axios values without changing their shape or identity.
+⋮----
+// request made but no response received.
+// Throw a fresh AxiosError so axios.isAxiosError() still holds, without
+// the original config, request or cause (signed headers, keys, URLs).
+⋮----
+// The request was made and the server responded with a status code
+// that falls out of the range of 2xx
+⋮----
+// console.error('err: ', response?.data);
+⋮----
+// Prevent credentials from leaking into error messages
+⋮----
+private getDiagnosticRequestOptions()
+⋮----
+// Exclude credentials, custom signers, URLs, headers, and unknown options.
+⋮----
+/**
+   * @private sign request and set timestamp
+   */
+private async signRequest<
+    T extends ParamsInQueryBodyOrHeader | undefined = {},
+  >(
+    data: T,
+    endpoint: string,
+    method: Method,
+    signMethod: SignMethod,
+  ): Promise<SignedRequest<T>>
+⋮----
+const timestamp = +(this.getSignTimestampMs() / 1000).toFixed(0); // in seconds
+⋮----
+// console.log('sign params: ', {
+//   requestBodyToHash,
+//   paramsStr: toSign,
+//   url: this.baseUrl,
+//   urlPath: this.baseUrlPath,
+// });
+⋮----
+private async signMessage(
+    paramsStr: string,
+    secret: string,
+    method: 'hex' | 'base64',
+    algorithm: SignAlgorithm,
+  ): Promise<string>
+⋮----
+private async prepareSignParams<
+    TParams extends ParamsInQueryBodyOrHeader | undefined,
+  >(
+    method: Method,
+    endpoint: string,
+    signMethod: SignMethod,
+    params?: TParams,
+    isPublicApi?: true,
+  ): Promise<UnsignedRequest<TParams>>;
+⋮----
+private async prepareSignParams<
+    TParams extends ParamsInQueryBodyOrHeader | undefined,
+  >(
+    method: Method,
+    endpoint: string,
+    signMethod: SignMethod,
+    params?: TParams,
+    isPublicApi?: false | undefined,
+  ): Promise<SignedRequest<TParams>>;
+⋮----
+private async prepareSignParams<
+    TParams extends ParamsInQueryBodyOrHeader | undefined,
+  >(
+    method: Method,
+    endpoint: string,
+    signMethod: SignMethod,
+    params?: TParams,
+    isPublicApi?: boolean,
+  )
+⋮----
+/** Returns an axios request object. Handles signing process automatically if this is a private API call */
+private async buildRequest(
+    method: Method,
+    endpoint: string,
+    url: string,
+    params?: ParamsInQueryBodyOrHeader,
+    isPublicApi?: boolean,
+  ): Promise<AxiosRequestConfig>
 
 ================
 File: src/RestClient.ts
@@ -22869,7 +22917,12 @@ File: package.json
     "cryptocurrency",
     "bitcoin",
     "best",
-    "siebly.io"
+    "siebly.io",
+    "gateio typescript sdk",
+    "gate.io typescript sdk",
+    "gate.io javascript sdk",
+    "gate.io sdk",
+    "siebly.com"
   ],
   "funding": {
     "type": "individual",
