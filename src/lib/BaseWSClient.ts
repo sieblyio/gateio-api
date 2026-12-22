@@ -220,7 +220,7 @@ export abstract class BaseWebsocketClient<
     params: any,
   ): Promise<unknown>;
 
-  public getTimeOffsetMs() {
+  public getTimeOffsetMs(): number {
     return this.timeOffsetMs;
   }
 
@@ -245,7 +245,7 @@ export abstract class BaseWebsocketClient<
   protected subscribeTopicsForWsKey(
     wsTopicRequests: WsTopicRequestOrStringTopic<string>[],
     wsKey: TWSKey,
-  ) {
+  ): false | Promise<WSConnectedResult | undefined> | undefined {
     const normalisedTopicRequests = getNormalisedTopicRequests(wsTopicRequests);
 
     // Store topics, so future automation (post-auth, post-reconnect) has everything needed to resubscribe automatically
