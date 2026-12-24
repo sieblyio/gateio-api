@@ -72,6 +72,11 @@ export interface GetOTCStablecoinOrderListReq {
   status?: string; // Status: PROCESSING: in progress / DONE: completed / FAILED: failed
 }
 
+export interface GetOTCStablecoinOrderDetailReq {
+  /** Order ID from the stablecoin order list's `data.lists[].id`. */
+  order_id: number | string;
+}
+
 export interface GetOTCFiatOrderDetailReq {
   order_id: string; // Order ID
 }

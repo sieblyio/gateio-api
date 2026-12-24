@@ -103,6 +103,7 @@ export interface StockSymbolDescI18n {
 
 export interface StockSymbolItem {
   symbol?: string;
+  isin?: string;
   exchange?: string;
   exchange_desc?: string;
   quote_currency?: string;
@@ -142,6 +143,7 @@ export interface StockSymbolItem {
 
 export interface StockSymbolDetailItem {
   symbol?: string;
+  isin?: string;
   exchange?: string;
   exchange_desc?: string;
   quote_currency?: string;

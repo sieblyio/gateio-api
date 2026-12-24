@@ -181,6 +181,38 @@ export interface GetOTCStablecoinOrderListResp {
   };
 }
 
+export interface OTCStablecoinOrderDetail {
+  id: number;
+  uid?: number;
+  trade_no: string;
+  source?: string;
+  pay_coin: string;
+  get_coin: string;
+  /** Payment amount scaled by 10^8 */
+  pay_amount: string;
+  /** Quoted receive amount scaled by 10^8 */
+  get_amount: string;
+  /** Actual receive amount scaled by 10^8 */
+  actual_get_amount?: string;
+  /** Exchange rate scaled by 10^8 */
+  rate: string;
+  status: 'PROCESSING' | 'DONE' | 'FAILED';
+  transfer_status?: string;
+  client_order_id?: string;
+  paid_time?: string;
+  create_time: string;
+  update_time?: string;
+  order_type: string;
+  order_type_text: string;
+}
+
+export interface GetOTCStablecoinOrderDetailResp {
+  code: number;
+  message: string;
+  data: OTCStablecoinOrderDetail;
+  timestamp: number;
+}
+
 export interface OTCFiatOrderDetail {
   order_id: string; // Order ID
   uid: string; // User ID
