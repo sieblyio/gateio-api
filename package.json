@@ -1,7 +1,7 @@
 {
   "name": "gateio-api",
   "version": "1.9.0",
-  "description": "Complete & Robust Node.js SDK for Gate.com's REST APIs, WebSockets & WebSocket APIs, with TypeScript declarations.",
+  "description": "Complete & robust Gate.io (Gate.com) TypeScript, JavaScript & Node.js SDK for REST APIs, WebSockets & WebSocket APIs, with full types.",
   "scripts": {
     "clean": "rm -rf dist/*",
     "build": "rm -fr dist/* && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash ./postBuild.sh",
