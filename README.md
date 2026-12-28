@@ -1,4 +1,4 @@
-# Node.js & JavaScript SDK for Gate.com (Gate.io) REST APIs, WebSockets & WebSocket API
+# Gate.io (Gate.com) TypeScript, JavaScript & Node.js SDK for REST APIs & WebSockets
 
 <p align="center">
   <a href="https://www.npmjs.com/package/gateio-api">
